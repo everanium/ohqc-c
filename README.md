@@ -1,8 +1,11 @@
-## OHQC: Origami Quasi-Cyclic Code-Based Key-Encapsulation Mechanism (`OHQC-1`, `OHQC-3`, `OHQC-5`) C99 + Assembly Reference Library
+## OHQC: Origami-Hardened Hamming Quasi-Cyclic Post-Quantum KEM (`OHQC-1`, `OHQC-3`, `OHQC-5`) C + Assembly Reference Library
 
-Standalone ISO C99 + Assembly implementation of the **OHQC** post-quantum Key-Encapsulation Mechanism across NIST security categories 1, 3, and 5 (`OHQC-1`, `OHQC-3`, `OHQC-5`), combining quasi-cyclic binary syndrome decoding over prime-degree rings `GF(2)[X]/(X^n - 1)` (`ord_n(2) = n - 1`), concatenated Reed–Solomon and duplicated first-order Reed–Muller error correction (`RS + Dup_m-RM(1,7)`), and the **Origami-512** 2-adic/hyperplane-reflection permutation, bijective All-Or-Nothing Transform (`OrigamiAONT`), and dual blinded Fujisaki–Okamoto ciphertext accumulators.
+C99 + Assembly reference implementation of the **OHQC** post-quantum key encapsulation mechanism across NIST Security Categories 1, 3, and 5 (**`OHQC-1`**, **`OHQC-3`**, **`OHQC-5`**), combining Quasi-Cyclic syndrome decoding over `GF(2)[X]/(X^n - 1)` (`ord_n(2) = n - 1`) with the 512-bit **`Origami-512`** 2-adic Klimov-Shamir + reflection + ARX permutation:
+1. **`OHQC-1`, `OHQC-3`, `OHQC-5` (`IND-CCA2` Post-Quantum KEM)**: Concatenated Reed-Solomon + duplicated `RM(1,7)` codes with Model 2 decryption failure rates `2^-127.9` (`OHQC-1`), `2^-196.4` (`OHQC-3`), and `2^-257.0` (`OHQC-5`), strict public-key and ciphertext canonicality enforcement, and constant-time implicit rejection.
+2. **`Origami-512` & `OrigamiDerive` Dual-Stream Symmetric Layer**: 16-round 512-bit invertible permutation combining single-cycle 2-adic `tstep64(x) = x + ((x * x) | c)` (`c | 5`), 64-bit bit-reversal, involutive `fold1d` and `pair_hyperplane_crease` reflections, and 3-stage 8-lane ARX butterflies, XOR-combined with domain-separated `SHAKE256` (`FIPS 202`).
+3. **`Origami-AONT` Wide-Block Pre-Conditioning & Dual Blinded FO Verification**: Keyed Feistel + `fold1d` all-or-nothing bijection over 128-bit (`OHQC-1`), 192-bit (`OHQC-3`), and 256-bit (`OHQC-5`) message payloads, paired with unconditional Fujisaki-Okamoto re-encryption and dual blinded ciphertext accumulators (`Origami-512` + `SHAKE256`) hardened against partial-codeword and side-channel distinguishers.
 
-Companion Go + Plan 9 Assembly reference library: **[`everanium/ohqc`](https://github.com/everanium/ohqc)**.
+Companion Go + Assembly reference library: **[`everanium/ohqc`](https://github.com/everanium/ohqc)**.
 
 [![C Standard: C99 / C11](https://img.shields.io/badge/C-C99_%2F_C11-blue.svg)](ohqc.h)
 [![static-analysis: passing](https://img.shields.io/badge/static--analysis-passing-green)](Makefile)
@@ -26,25 +29,6 @@ Companion Go + Plan 9 Assembly reference library: **[`everanium/ohqc`](https://g
 
 ---
 
-## Parameter Sets
-
-| Parameter | `OHQC-1` (Cat 1) | `OHQC-3` (Cat 3) | `OHQC-5` (Cat 5) |
-| :--- | :---: | :---: | :---: |
-| Ring degree `n` (`ord_n(2) = n - 1`) | `17,669` | `35,851` | `57,637` |
-| 64-bit limb count `W` / `topBits` / `topMask` | `277` / `5` / `0x1F` | `561` / `11` / `0x7FF` | `901` / `37` / `0x1FFFFFFFFF` |
-| Secret key weight `omega` (`x, y`) | `67` | `101` | `132` |
-| Ephemeral weights `omega_r` (`r1, r2`) / `omega_e` (`e`) | `76 / 76` | `114 / 114` | `150 / 150` |
-| Outer Reed–Solomon `[n1, k, 2*delta + 1]` over `GF(2^8)` | `[46, 16, 31]` (`delta = 15`) | `[56, 24, 33]` (`delta = 16`) | `[90, 32, 59]` (`delta = 29`) |
-| Inner `Dup_m-RM(1,7)` multiplicity `m_dup` (`n2` bits) | `3` (`384` b) | `5` (`640` b) | `5` (`640` b) |
-| Public Key bytes (`seed_pk[32] \|\| s[UBytes]`) | **`2,241 B`** | **`4,514 B`** | **`7,237 B`** |
-| Secret Key Seed bytes (`dk_seed`) | **`32 B`** | **`32 B`** | **`32 B`** |
-| Ciphertext bytes (`u[UBytes] \|\| v[vBytes] \|\| salt[16]`) | **`4,433 B`** | **`8,978 B`** | **`14,421 B`** |
-| Shared Secret bytes (`ss`) / Salt bytes (`salt`) | `32 B` / `16 B` | `32 B` / `16 B` | `32 B` / `16 B` |
-| Encapsulation Coins bytes (`m[k] \|\| salt[16]`) | `32 B` | `40 B` | `48 B` |
-| Decryption Failure Rate `log2(DFR)` (Model 2) | **`-127.9`** (`< 2^-127`) | **`-196.4`** (`< 2^-192`) | **`-257.0`** (`< 2^-256`) |
-
----
-
 ## Public API (`ohqc.h`)
 
 **See [`API.md`](API.md) for the complete function-by-function C99 specification, pre-expanded key structures, constants, and PQClean / SUPERCOP wrapper interfaces.**
@@ -57,6 +41,46 @@ Companion Go + Plan 9 Assembly reference library: **[`everanium/ohqc`](https://g
 | **[Pre-Expanded High-Throughput KEM](API.md#32-pre-expanded-high-throughput-kem-api)** | `ohqc{1,3,5}_pk_t`, `ohqc{1,3,5}_sk_t`, `ohqc{1,3,5}_pk_parse`, `ohqc{1,3,5}_sk_expand`, `ohqc{1,3,5}_encaps_pk{,_derand}`, `ohqc{1,3,5}_decaps`, `ohqc{1,3,5}_sk_zeroize` | Cached RAM structs | Amortizes `h` expansion and `(x, y)` key schedule across repeated encapsulations/decapsulations |
 | **[Low-Level Primitives](API.md#4-low-level-origami-and-finite-field-primitives)** | `ohqc_origami_permute512{,_inv}`, `ohqc_origami_derive`, `ohqc_origami_aont{,_inv}`, `ohqc_gf256_{mul,inv}` | 1–64 B | Standalone `Origami-512` bijection, coupled XOF, bijective AONT, and constant-time `GF(2^8)` arithmetic |
 | **[PQClean & SUPERCOP Wrappers](API.md#5-pqclean-and-supercop-c99-wrappers-pqclean-supercop)** | `pqclean/crypto_kem/ohqc-{1,3,5}/clean/`, `supercop/crypto_kem/ohqc{1,3,5}/ref/` | 32–14,421 B | Drop-in `PQClean` (`clean`) and `SUPERCOP` (`eBACS` `ref`) C99 `crypto_kem` packages |
+
+---
+
+## Cryptographic Constructions & Parameters
+
+### 1. Parameter Sets (`OHQC-1`, `OHQC-3`, `OHQC-5`)
+
+Every parameter set uses a prime ring degree `n` for which `2` generates the multiplicative group `(Z/nZ)*` (`ord_n(2) = n - 1`), preventing non-trivial cyclotomic factor splitting of `(X^n - 1) / (X - 1)` over `GF(2)`:
+
+| Parameter | `OHQC-1` (Cat 1) | `OHQC-3` (Cat 3) | `OHQC-5` (Cat 5) |
+| :--- | :---: | :---: | :---: |
+| Ring degree `n` (`ord_n(2) = n - 1`) | `17,669` | `35,851` | `57,637` |
+| 64-bit polynomial words `W` (`topBits` / `topMask`) | `277` (`5` / `0x1F`) | `561` (`11` / `0x7FF`) | `901` (`37` / `0x1FFFFFFFFF`) |
+| Packed polynomial bytes `UBytes` (`unusedMask`) | `2,209` (`0xE0`) | `4,482` (`0xF8`) | `7,205` (`0xE0`) |
+| Secret key support weight `omega` (`x`, `y`) | `67` | `101` | `132` |
+| Encryption weights `omega_r` (`r1`, `r2`) / `omega_e` (`e`) | `76 / 76` | `114 / 114` | `150 / 150` |
+| Outer Reed-Solomon `[n1, k, 2*delta + 1]` over `GF(2^8)` | `[46, 16, 31]` (`delta = 15`) | `[56, 24, 33]` (`delta = 16`) | `[90, 32, 59]` (`delta = 29`) |
+| Inner `Dup_m-RM(1,7)` multiplicity `m_dup` (`n2` bits) | `3` (`384` b) | `5` (`640` b) | `5` (`640` b) |
+| Truncated `v` words `vWords = W - 1` (`vBytes`) | `276` (`2,208` B) | `560` (`4,480` B) | `900` (`7,200` B) |
+| **Public Key Size** (`seed_pk [32] \|\| s [UBytes]`) | **`2,241` B** | **`4,514` B** | **`7,237` B** |
+| **Ciphertext Size** (`u [UBytes] \|\| v [vBytes] \|\| salt [16]`) | **`4,433` B** | **`8,978` B** | **`14,421` B** |
+| **Secret Key Seed / Shared Secret / Coins** | `32` B / `32` B / `32` B | `32` B / `32` B / `40` B | `32` B / `32` B / `48` B |
+| Model 2 Decryption Failure Rate `log2(DFR)` | **`-127.9`** (`< 2^-127`) | **`-196.4`** (`< 2^-192`) | **`-257.0`** (`< 2^-256`) |
+
+---
+
+### 2. `Origami-512` Permutation, `OrigamiDerive`, and `Origami-AONT`
+
+1. **`ohqc_origami_permute512` & `ohqc_origami_permute512_inv` (16 Rounds, 512-Bit State `st[0..7]`)**:
+   Each round `r` (`0 <= r < 16`) applies four invertible layers across the eight 64-bit lanes:
+   - **2-Adic Single-Cycle T-Function & Bit-Reversal**: XORs `roundConst[8*r + i]`, applies the Klimov-Shamir single-cycle 2-adic map `tstep64(x, c) = (x + ((x * x) | c)) mod 2^64` where `(c & 5) == 5` (inverted in `ohqc_origami_permute512_inv` via 64-step 2-adic Hensel lifting), reverses all 64 bits (breaking 2-adic valuation monotonicity between high and low bit positions), rotates left by `laneRot[i]`, and applies the involutive threshold reflection `ohqc_fold1d(x, tau1D[8*r + i])`.
+   - **Pairwise Hyperplane Crease**: Applies the involutive conditional swap `(a, b) -> (b, a)` iff `(a + b) mod 2^64 < tauPair[r]` across adjacent lane pairs `(0,1), (2,3), (4,5), (6,7)`.
+   - **3-Stage 8-Lane ARX Butterfly**: Mixes stride-1, stride-2, and stride-4 lane pairs via modular addition and XOR-rotations (`{13, 29, 41, 53}`, `{17, 31, 47, 59}`, `{19, 37, 43, 61}`).
+2. **`ohqc_origami_derive` Dual-Stream Hybrid PRG**:
+   Encodes `(domainTag, seed, ctx)` into a canonical length-prefixed transcript and XORs `SHAKE256("OHQC-v1-SHAKE" || transcript)` with a 256-bit rate `Origami-512` duplex-sponge + bit-reversed counter stream (`blk[4] ^= ctr`, `blk[5] ^= bitrev64(ctr)`), ensuring pseudorandom security holds whenever either `Keccak-f[1600]` or `Origami-512` behaves as an ideal permutation.
+3. **`ohqc_origami_aont` Wide-Block Bijection**:
+   Derives `(K[0..3], M[0..3])` from `SHAKE256("OHQC-v1-AONT" || paramTag || pkDigest || salt)` and transforms the `k`-byte message (`2`, `3`, or `4` 64-bit words) through an 8-round (`16 B` / `32 B`) or 12-round (`24 B`) balanced/type-1 Feistel network keyed by `Origami-512` with alternating modular addition and XOR round couplings, terminated by masked `ohqc_fold1d` reflections. Flipping any bit of the decoded `RS` payload diffuses across all `k` message bytes prior to `G(m, pkDigest, salt)` derivation.
+4. **Strict Canonicality & Dual Blinded FO Verification**:
+   - `ohqc{1,3,5}_pk_parse` and `ohqc{1,3,5}_encaps*` reject any public key whose trailing byte has non-zero bits in `unusedMask` (`0xFF << (n & 7)`).
+   - `ohqc{1,3,5}_decaps*` checks `canonOk` on `u`, decodes `w = v ⊕ (y * u mod (X^n - 1))` in constant time, unconditionally re-encrypts `(u', v')`, derives per-ciphertext blinding keys `(rho_orig, rho_keccak)` from `(blind_seed, H(ct))`, compares `OrigamiAcc(u, v) == OrigamiAcc(u', v')` and `KeyedSHAKE256Acc(u, v) == KeyedSHAKE256Acc(u', v')` in constant time, and blends `k_real` vs `k_rej` via branchless bitmasks.
 
 ---
 
@@ -156,7 +180,17 @@ Head-to-head latency (`KeyGen` / `Encaps` / `DecapsSeed`, in `µs/op`) measured 
 
 ---
 
-## Build, Test, and Reproduce
+## Cryptanalytic & Algebraic Verification Suite (`analysis/`)
+
+[`everanium/ohqc/analysis/README.md`](https://github.com/everanium/ohqc/blob/main/analysis/README.md) provides reproducible Python, Go, and C verification tools validating the security and algebraic claims of OHQC:
+- **Model 2 Decryption Failure Rate (DFR)**: Convolves exact binomial/hypergeometric error weights through duplicated `RM(1,7)` and outer `[n1, k, 2*delta + 1]` Reed-Solomon decoding (`2^-127.9` for `OHQC-1`, `2^-196.4` for `OHQC-3`, `2^-257.0` for `OHQC-5`).
+- **Information-Set Decoding (ISD) Work Factors**: Evaluates Prange, Stern/Dumer, BJMM, May-Ozerov, `MAGE-Stern`, `KT17` quantum walks, and Canto-Torres/Sendrier quasi-cyclic DOOM bounds on balanced `(x, y)` (distinguishing proven `sqrt(n)` `ExD` syndrome-shift speedup — `141.3 / 208.9 / 270.6` bits `BJMM-ExD`, `136.3 / 203.3 / 264.8` bits `BJMM-Asym ExD`, `135.0 / 202.3 / 263.9` bits `MAGE-Stern ExD` — and conservative `-log2(n)` `CnD` bounds at `128.6 / 194.9 / 255.9` bits, vs full-cost joint ciphertext `(r1, r2, e)` at `M = 1`).
+- **Klimov-Shamir Single-Cycle & 2-Adic Valuation Mixing**: Verifies maximal single-cycle period `2^k` of `x + ((x^2) | c)` when `(c & 5) == 5` and empirical `bitrev64` + `fold1d` 2-adic valuation dispersion (`Delta v_2`).
+- **Polynomial Multiplication Overflow Audit**: Confirms zero degree-overflow across full-degree dense polynomials in `GF(2)[X]/(X^n - 1)` across `OHQC-1`, `OHQC-3`, and `OHQC-5`.
+
+---
+
+## Reproduce
 
 ### 1. Build & Run Complete Verification Suite (`make`)
 
@@ -254,6 +288,30 @@ int main(void) {
     return ok ? 0 : 1;
 }
 ```
+
+---
+
+## References
+
+1. **Hamming Quasi-Cyclic (HQC): A Code-Based Key Encapsulation Mechanism**
+   Carlos Aguilar Melchor, Nicolas Aragon, Slim Bettaieb, Loic Bidoux, Olivier Blazy, Jean-Christophe Deneuville, Philippe Gaborit, Edoardo Persichetti, Gilles Zemor, Jurjen Bos.
+   *IEEE Transactions on Information Theory*, vol. 64, no. 5, 2018, and NIST Post-Quantum Cryptography Standardization Selection (2025).
+
+2. **Cryptographic Applications of T-Functions**
+   Alexander Klimov, Adi Shamir.
+   *Selected Areas in Cryptography (SAC 2003)*, LNCS vol. 3006, pp. 248–261, Springer, 2004.
+
+3. **A Modular Analysis of the Fujisaki-Okamoto Transformation**
+   Dennis Hofheinz, Kathrin Hovelmanns, Eike Kiltz.
+   *Theory of Cryptography Conference (TCC 2017)*, Part I, LNCS vol. 10677, pp. 341–371, [IACR ePrint 2017/604](https://eprint.iacr.org/2017/604).
+
+4. **SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions**
+   National Institute of Standards and Technology (NIST).
+   *Federal Information Processing Standards Publication 202 (FIPS 202)*, August 2015, [doi:10.6028/NIST.FIPS.202](https://doi.org/10.6028/NIST.FIPS.202).
+
+5. **Practical Message-Recovery Attacks on Round 3 HQC and Exhaustive Side-Channel Analyses on FO Re-Encryption**
+   Rei Ueno, Keita Xagawa, Yutaro Tanaka, Akira Ito, Junko Takahashi, Naofumi Homma.
+   *IACR Transactions on Cryptographic Hardware and Embedded Systems (TCHES 2022)*, Issue 1, pp. 264–298; and Guillaume Goy, Philippe Gaborit, Julien Maillard, Antoine Loiseau, *TCHES 2024*.
 
 ---
 
