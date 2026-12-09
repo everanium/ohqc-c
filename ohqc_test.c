@@ -984,6 +984,157 @@ static void test_kem_kats_and_wrappers(void) {
                memcmp(ss_enc, ss_dec, 32U) == 0);
 }
 
+static void test_api_guards_and_internal_edges(void) {
+    static uint8_t pk_buf[OHQC5_PUBLIC_KEY_SIZE];
+    static uint8_t ct_buf[OHQC5_CIPHERTEXT_SIZE];
+    static ohqc1_pk_t pk1_s;
+    static ohqc1_sk_t sk1_s;
+    static ohqc3_pk_t pk3_s;
+    static ohqc3_sk_t sk3_s;
+    static ohqc5_pk_t pk5_s;
+    static ohqc5_sk_t sk5_s;
+    static uint64_t poly_a[200], poly_b[200], poly_c[200], poly_ref[200];
+    static uint8_t long_dom[260];
+
+    uint8_t dk_buf[32] = {0U};
+    const uint8_t seed_buf[32] = {0x55U};
+    const uint8_t coins_buf[48] = {0xAAU};
+    uint8_t ss_a[32] = {0U}, ss_b[32] = {0U};
+    const uint8_t msg_buf[32] = {0U};
+    uint8_t cw_buf[90] = {0U}, rx_buf[8] = {0U};
+    uint64_t st[8] = {1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL};
+    ohqc_shake256_ctx_t sctx;
+    size_t i;
+
+    for (i = 0U; i < 258U; i++) {
+        long_dom[i] = (uint8_t)'d';
+    }
+    long_dom[258] = 0U;
+
+    /* CPU feature probe helpers & zeroize/randombytes guards */
+    (void)ohqc_cpu_has_pclmul();
+    (void)ohqc_cpu_has_avx2();
+    (void)ohqc_cpu_has_avx512();
+    (void)ohqc_cpu_has_arm64_pmull();
+    ohqc_zeroize(NULL, 0U);
+    ohqc_zeroize(ss_a, 0U);
+    check_true("ohqc_randombytes(NULL,0)", ohqc_randombytes(NULL, 0U) == 0);
+    check_true("ohqc_randombytes(NULL,8)", ohqc_randombytes(NULL, 8U) == -1);
+
+    /* Level 1, 3, 5 NULL-pointer guards and sk_zeroize(NULL) */
+    ohqc1_sk_zeroize(NULL);
+    ohqc3_sk_zeroize(NULL);
+    ohqc5_sk_zeroize(NULL);
+    check_true("ohqc1 NULL guards",
+               ohqc1_keygen_derand(NULL, dk_buf, seed_buf) == -1 &&
+               ohqc1_keygen(NULL, dk_buf) == -1 &&
+               ohqc1_encaps_derand(NULL, ss_a, pk_buf, coins_buf) == -1 &&
+               ohqc1_encaps(NULL, ss_a, pk_buf) == -1 &&
+               ohqc1_decaps_seed(NULL, ct_buf, dk_buf) == -1 &&
+               ohqc1_pk_parse(NULL, pk_buf) == -1 &&
+               ohqc1_sk_expand(NULL, seed_buf) == -1 &&
+               ohqc1_encaps_pk(NULL, ss_a, &pk1_s) == -1 &&
+               ohqc1_encaps_pk_derand(NULL, ss_a, &pk1_s, coins_buf) == -1 &&
+               ohqc1_decaps(NULL, ct_buf, &sk1_s) == -1);
+    check_true("ohqc3 NULL guards",
+               ohqc3_keygen_derand(NULL, dk_buf, seed_buf) == -1 &&
+               ohqc3_keygen(NULL, dk_buf) == -1 &&
+               ohqc3_encaps_derand(NULL, ss_a, pk_buf, coins_buf) == -1 &&
+               ohqc3_encaps(NULL, ss_a, pk_buf) == -1 &&
+               ohqc3_decaps_seed(NULL, ct_buf, dk_buf) == -1 &&
+               ohqc3_pk_parse(NULL, pk_buf) == -1 &&
+               ohqc3_sk_expand(NULL, seed_buf) == -1 &&
+               ohqc3_encaps_pk(NULL, ss_a, &pk3_s) == -1 &&
+               ohqc3_encaps_pk_derand(NULL, ss_a, &pk3_s, coins_buf) == -1 &&
+               ohqc3_decaps(NULL, ct_buf, &sk3_s) == -1);
+    check_true("ohqc5 NULL guards",
+               ohqc5_keygen_derand(NULL, dk_buf, seed_buf) == -1 &&
+               ohqc5_keygen(NULL, dk_buf) == -1 &&
+               ohqc5_encaps_derand(NULL, ss_a, pk_buf, coins_buf) == -1 &&
+               ohqc5_encaps(NULL, ss_a, pk_buf) == -1 &&
+               ohqc5_decaps_seed(NULL, ct_buf, dk_buf) == -1 &&
+               ohqc5_pk_parse(NULL, pk_buf) == -1 &&
+               ohqc5_sk_expand(NULL, seed_buf) == -1 &&
+               ohqc5_encaps_pk(NULL, ss_a, &pk5_s) == -1 &&
+               ohqc5_encaps_pk_derand(NULL, ss_a, &pk5_s, coins_buf) == -1 &&
+               ohqc5_decaps(NULL, ct_buf, &sk5_s) == -1);
+
+    /* Direct randomized encaps_pk roundtrips */
+    check_true("ohqc1_encaps_pk roundtrip",
+               ohqc1_sk_expand(&sk1_s, seed_buf) == 0 &&
+               ohqc1_pk_parse(&pk1_s, sk1_s.pk_bytes) == 0 &&
+               ohqc1_encaps_pk(ct_buf, ss_a, &pk1_s) == 0 &&
+               ohqc1_decaps(ss_b, ct_buf, &sk1_s) == 0 &&
+               memcmp(ss_a, ss_b, 32U) == 0);
+    ohqc1_sk_zeroize(&sk1_s);
+
+    check_true("ohqc3_encaps_pk roundtrip",
+               ohqc3_sk_expand(&sk3_s, seed_buf) == 0 &&
+               ohqc3_pk_parse(&pk3_s, sk3_s.pk_bytes) == 0 &&
+               ohqc3_encaps_pk(ct_buf, ss_a, &pk3_s) == 0 &&
+               ohqc3_decaps(ss_b, ct_buf, &sk3_s) == 0 &&
+               memcmp(ss_a, ss_b, 32U) == 0);
+    ohqc3_sk_zeroize(&sk3_s);
+
+    check_true("ohqc5_encaps_pk roundtrip",
+               ohqc5_sk_expand(&sk5_s, seed_buf) == 0 &&
+               ohqc5_pk_parse(&pk5_s, sk5_s.pk_bytes) == 0 &&
+               ohqc5_encaps_pk(ct_buf, ss_a, &pk5_s) == 0 &&
+               ohqc5_decaps(ss_b, ct_buf, &sk5_s) == 0 &&
+               memcmp(ss_a, ss_b, 32U) == 0);
+    ohqc5_sk_zeroize(&sk5_s);
+
+    /* Origami primitives NULL & length guards */
+    ohqc_origami_permute512(NULL);
+    ohqc_origami_permute512_inv(NULL);
+    check_true("origami_derive guards",
+               ohqc_origami_derive(ss_a, 32U, NULL, seed_buf, 32U, NULL, 0U) == -1 &&
+               ohqc_origami_derive(ss_a, 32U, (const char *)long_dom, seed_buf, 32U, NULL, 0U) == -1 &&
+               ohqc_origami_derive(NULL, 32U, "dom", seed_buf, 32U, NULL, 0U) == -1 &&
+               ohqc_origami_derive(ss_a, 32U, "dom", NULL, 32U, NULL, 0U) == -1 &&
+               ohqc_origami_derive(ss_a, 32U, "dom", seed_buf, 32U, NULL, 16U) == -1 &&
+               ohqc_origami_derive(NULL, 0U, "dom", NULL, 0U, NULL, 0U) == 0);
+    check_true("origami_aont guards",
+               ohqc_origami_aont(NULL, msg_buf, 16U, "OHQC-1", dk_buf, coins_buf) == -1 &&
+               ohqc_origami_aont(ss_a, msg_buf, 15U, "OHQC-1", dk_buf, coins_buf) == -1 &&
+               ohqc_origami_aont_inv(NULL, msg_buf, 16U, "OHQC-1", dk_buf, coins_buf) == -1 &&
+               ohqc_origami_aont_inv(ss_a, msg_buf, 15U, "OHQC-1", dk_buf, coins_buf) == -1);
+
+    /* SHAKE256 sponge edge guards (auto-finalize on squeeze, zero-length absorb/squeeze) */
+    ohqc_shake256_init(&sctx);
+    ohqc_shake256_absorb(&sctx, NULL, 0U);
+    ohqc_shake256_squeeze(&sctx, ss_a, 8U);
+    ohqc_shake256_squeeze(&sctx, NULL, 0U);
+    ohqc_shake256_finalize(&sctx);
+    ohqc_shake256_zeroize(&sctx);
+
+    /* Internal dispatch zero/small-size and multi-chunk Karatsuba guards */
+    ohqc_dispatch_origami_absorb_blocks(st, NULL, 0U);
+    ohqc_dispatch_origami_counter_xor(st, NULL, 0ULL, 0U);
+    ohqc_dispatch_scatter_support(NULL, 0U, NULL, NULL, 0U);
+    ohqc_scatter_support_purec(poly_c, 0U, 4U, NULL, NULL, 0U);
+    ohqc_dispatch_fht128_decode(rx_buf, poly_c, 0U, 3U);
+    ohqc_dispatch_rs_encode(cw_buf, msg_buf, 0U, 0U, 0U, ohqc_rs_gen15);
+
+    memset(poly_a, 0, sizeof(poly_a));
+    memset(poly_b, 0, sizeof(poly_b));
+    poly_a[0] = 3ULL;
+    poly_b[0] = 5ULL;
+    ohqc_dispatch_poly_mul_mod(poly_c, poly_a, poly_b, 8U, 511U);
+    check_true("poly_mul_mod w=8 fallback", poly_c[0] == 15ULL);
+
+    for (i = 0U; i < 200U; i++) {
+        poly_a[i] = 0x9E3779B97F4A7C15ULL * (uint64_t)(i + 1U);
+        poly_b[i] = 0xD1B54A32D192ED03ULL * (uint64_t)(i + 7U);
+    }
+    poly_a[199] &= 0x7FFFFFFFFFFFFFFFULL;
+    poly_b[199] &= 0x7FFFFFFFFFFFFFFFULL;
+    ohqc_poly_mul_mod_purec(poly_ref, poly_a, poly_b, 200U, 12799U);
+    ohqc_dispatch_poly_mul_mod(poly_c, poly_a, poly_b, 200U, 12799U);
+    check_true("poly_mul_mod w=200 chunk=6 parity",
+               memcmp(poly_c, poly_ref, 200U * sizeof(uint64_t)) == 0);
+}
+
 /* =========================================================================
  * 3. Pairwise Cross-Tier Parity Matrix
  * ========================================================================= */
@@ -1420,6 +1571,9 @@ int main(int argc, char **argv) {
     check_true("ohqc_set_tier(SCALAR)", ohqc_set_tier("  SCALAR ") == 0 && strcmp(ohqc_tier(), "purec") == 0);
     check_true("ohqc_use_hardware_acceleration(purec) == false", !ohqc_use_hardware_acceleration());
     check_true("ohqc_set_tier(invalid)", ohqc_set_tier("nonexistent") == -1);
+    check_true("ohqc_set_tier(too_long)",
+               ohqc_set_tier("0123456789012345678901234567890123456789") == -1);
+    (void)ohqc_set_tier("arm64");
     check_true("ohqc_set_tier(NULL)", ohqc_set_tier(NULL) == -1);
     check_true("ohqc_set_tier(whitespace)", ohqc_set_tier("  \t\n ") == -1);
 
@@ -1427,6 +1581,8 @@ int main(int argc, char **argv) {
     (void)setenv("OHQC_FORCE_TIER", "purec", 1);
     check_true("env OHQC_FORCE_TIER=purec",
                ohqc_set_tier("auto") == 0 && ohqc_tier_code() == OHQC_TIER_PUREC);
+    (void)setenv("OHQC_FORCE_TIER", "invalid_tier_xyz", 1);
+    check_true("env OHQC_FORCE_TIER=invalid fallback", ohqc_set_tier("auto") == 0);
     (void)unsetenv("OHQC_FORCE_TIER");
 
     (void)setenv("OHQC_TIER", "purec", 1);
@@ -1451,6 +1607,7 @@ int main(int argc, char **argv) {
         check_true("ohqc_selftest", ohqc_selftest() == 0);
         test_primitives_and_codecs();
         test_kem_kats_and_wrappers();
+        test_api_guards_and_internal_edges();
         printf("OK\n");
     }
 
