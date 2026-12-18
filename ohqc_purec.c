@@ -1325,9 +1325,19 @@ void ohqc_fht128_decode_purec(
     size_t sym, d, j, step, i, u;
 
     for (sym = 0U; sym < n1; sym++) {
-        uint32_t best_abs_p1 = 0U;
-        uint32_t best_idx = 0U;
-        uint32_t best_neg = 0U;
+        uint64_t lo0 = (m_dup > 0U) ? v_words[w_off] : 0ULL;
+        uint64_t hi0 = (m_dup > 0U) ? v_words[w_off + 1U] : 0ULL;
+        uint32_t y0 = (uint32_t)(lo0 & 1ULL);
+        uint32_t p = 1U
+            | (uint32_t)(lo0 & 6ULL)
+            | (uint32_t)((lo0 >> 1U) & 8ULL)
+            | (uint32_t)((lo0 >> 4U) & 16ULL)
+            | (uint32_t)((lo0 >> 11U) & 32ULL)
+            | (uint32_t)((lo0 >> 26U) & 64ULL)
+            | (uint32_t)((hi0 & 1ULL) << 7U);
+        uint32_t tie_mask = p ^ ((0U - y0) & 0xFFU);
+        uint32_t best_score = 0U;
+        uint32_t raw_win, best_idx, best_neg;
 
         memset(h, 0, sizeof(h));
         for (d = 0U; d < m_dup; d++) {
@@ -1358,13 +1368,15 @@ void ohqc_fht128_decode_purec(
             uint32_t is_neg = raw >> 31U;
             uint32_t neg_mask = 0U - is_neg;
             uint32_t av = (raw ^ neg_mask) - neg_mask;
-            uint32_t av_p1 = av + 1U;
-            uint32_t gt = (uint32_t)ohqc_ct_lt64((uint64_t)best_abs_p1, (uint64_t)av_p1);
+            uint32_t neg_bit = (raw - y0) >> 31U;
+            uint32_t score = ((av << 8U) | ((0x7FU ^ (uint32_t)u) << 1U) | neg_bit) ^ tie_mask;
+            uint32_t gt = (uint32_t)ohqc_ct_lt64((uint64_t)best_score, (uint64_t)score);
             uint32_t m = 0U - gt;
-            best_abs_p1 = best_abs_p1 ^ (m & (best_abs_p1 ^ av_p1));
-            best_idx = best_idx ^ (m & (best_idx ^ (uint32_t)u));
-            best_neg = best_neg ^ (m & (best_neg ^ is_neg));
+            best_score ^= m & (best_score ^ score);
         }
+        raw_win = best_score ^ tie_mask;
+        best_idx = (~raw_win >> 1U) & 0x7FU;
+        best_neg = raw_win & 1U;
         rx_out[sym] = (uint8_t)(best_idx | (best_neg << 7U));
     }
     ohqc_secure_wipe(h, sizeof(h));

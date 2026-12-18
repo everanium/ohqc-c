@@ -738,6 +738,28 @@ ohqc_fht128_decode_arm64 PROC
     hint #34 ; bti c
     cbz x2, fht_arm64_done
 fht_arm64_sym_loop:
+    ldp x7, x8, [x1]
+    and x8, x8, #1
+    lsl x8, x8, #7
+    orr x8, x8, #1
+    and x9, x7, #6
+    orr x8, x8, x9
+    lsr x9, x7, #1
+    and x9, x9, #8
+    orr x8, x8, x9
+    lsr x9, x7, #4
+    and x9, x9, #16
+    orr x8, x8, x9
+    lsr x9, x7, #11
+    and x9, x9, #32
+    orr x8, x8, x9
+    lsr x9, x7, #26
+    and x9, x9, #64
+    orr x8, x8, x9
+    and x7, x7, #1
+    neg x9, x7
+    and x9, x9, #0xFF
+    eor x8, x8, x9
     ld1 { v24.16b, v25.16b, v26.16b, v27.16b }, [x4]
     add x5, x4, #64
     ld1 { v28.16b }, [x5]
@@ -1055,264 +1077,331 @@ fht_arm64_mdup_loop:
     sub v23.8h, v7.8h, v23.8h
     mov v7.16b, v24.16b
     eor v31.16b, v31.16b, v31.16b
+    dup v28.4s, w7
+    dup v29.4s, w8
     add x5, x4, #128
     sxtl v24.4s, v0.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v0.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v1.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v1.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v2.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v2.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v3.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v3.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v4.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v4.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v5.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v5.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v6.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v6.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v7.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v7.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v16.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v16.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v17.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v17.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v18.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v18.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v19.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v19.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v20.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v20.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v21.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v21.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v22.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v22.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl v24.4s, v23.4h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     sxtl2 v24.4s, v23.8h
     abs v25.4s, v24.4s
     shl v25.4s, v25.4s, #8
+    sub v24.4s, v24.4s, v28.4s
     ushr v24.4s, v24.4s, #31
     orr v25.16b, v25.16b, v24.16b
     ld1 { v26.16b }, [x5], #16
     orr v25.16b, v25.16b, v26.16b
+    eor v25.16b, v25.16b, v29.16b
     umax v31.4s, v31.4s, v25.4s
     umaxv s31, v31.4s
+    eor v31.16b, v31.16b, v29.16b
     mvn v30.16b, v31.16b
     ushr v30.16b, v30.16b, #1
     shl v31.16b, v31.16b, #7
@@ -1352,6 +1441,9 @@ fht_arm64_done:
     mov x4, xzr
     mov x5, xzr
     mov x6, xzr
+    mov x7, xzr
+    mov x8, xzr
+    mov x9, xzr
     ret
     ENDP
 

@@ -1174,6 +1174,155 @@ static void test_pairwise_tier_matrix(void) {
     }
 }
 
+static void rm17_encode_byte_ref(uint8_t b_val, uint64_t *w0_out, uint64_t *w1_out) {
+    uint32_t b = (uint32_t)b_val;
+    uint64_t w0 = (0ULL - (uint64_t)((b >> 7U) & 1U))
+                ^ ((0ULL - (uint64_t)((b >> 0U) & 1U)) & 0xAAAAAAAAAAAAAAAAULL)
+                ^ ((0ULL - (uint64_t)((b >> 1U) & 1U)) & 0xCCCCCCCCCCCCCCCCULL)
+                ^ ((0ULL - (uint64_t)((b >> 2U) & 1U)) & 0xF0F0F0F0F0F0F0F0ULL)
+                ^ ((0ULL - (uint64_t)((b >> 3U) & 1U)) & 0xFF00FF00FF00FF00ULL)
+                ^ ((0ULL - (uint64_t)((b >> 4U) & 1U)) & 0xFFFF0000FFFF0000ULL)
+                ^ ((0ULL - (uint64_t)((b >> 5U) & 1U)) & 0xFFFFFFFF00000000ULL);
+    *w0_out = w0;
+    *w1_out = w0 ^ (0ULL - (uint64_t)((b >> 6U) & 1U));
+}
+
+static void test_fht128_syndrome_tiebreak_coset_equivariance(void) {
+    static const uint8_t partners[31] = {
+        0x01U, 0x02U, 0x03U, 0x04U, 0x07U, 0x08U, 0x0FU, 0x10U,
+        0x15U, 0x1FU, 0x20U, 0x2AU, 0x33U, 0x3FU, 0x40U, 0x48U,
+        0x4FU, 0x7EU, 0x7FU, 0x80U, 0x81U, 0x82U, 0x96U, 0xAAU,
+        0xC0U, 0xC8U, 0xCFU, 0xE1U, 0xF0U, 0xFEU, 0xFFU
+    };
+    static const size_t m_dups[3] = { 2U, 3U, 5U };
+    static uint64_t cw0[256], cw1[256];
+    static uint64_t err_words[128][10];
+    static uint64_t v_words[256U * 2U * 5U];
+    uint32_t supp[640];
+    uint8_t rx_ref[256], rx_got[256];
+    const char *tiers[8];
+    size_t n_tiers = ohqc_available_tiers(tiers, 8U);
+    size_t b_idx, m_idx, p_idx, e_idx, t_idx, rep, bit;
+    int coset_ok = 1;
+    int tier_ok = 1;
+
+    for (b_idx = 0U; b_idx < 256U; b_idx++) {
+        rm17_encode_byte_ref((uint8_t)b_idx, &cw0[b_idx], &cw1[b_idx]);
+    }
+
+    for (m_idx = 0U; m_idx < 3U; m_idx++) {
+        size_t m_dup = m_dups[m_idx];
+        size_t n_err = 0U;
+        uint64_t rng;
+
+        for (p_idx = 0U; p_idx < sizeof(partners); p_idx++) {
+            uint8_t delta = partners[p_idx];
+            uint64_t d0, d1, shuf_rng;
+            size_t n_supp = 0U;
+            size_t half, s_idx;
+
+            if (delta == 0x80U && (m_dup & 1U) != 0U) {
+                continue;
+            }
+            d0 = cw0[delta];
+            d1 = cw1[delta];
+            for (rep = 0U; rep < m_dup; rep++) {
+                for (bit = 0U; bit < 64U; bit++) {
+                    if (((d0 >> bit) & 1ULL) != 0ULL) {
+                        supp[n_supp++] = (uint32_t)(rep * 128U + bit);
+                    }
+                }
+                for (bit = 0U; bit < 64U; bit++) {
+                    if (((d1 >> bit) & 1ULL) != 0ULL) {
+                        supp[n_supp++] = (uint32_t)(rep * 128U + 64U + bit);
+                    }
+                }
+            }
+            shuf_rng = 0xD1B54A32D192ED03ULL ^ (uint64_t)(p_idx * 257U + m_dup);
+            for (s_idx = n_supp - 1U; s_idx > 0U; s_idx--) {
+                size_t swap_j;
+                uint32_t tmp;
+                shuf_rng ^= shuf_rng << 13U;
+                shuf_rng ^= shuf_rng >> 7U;
+                shuf_rng ^= shuf_rng << 17U;
+                swap_j = (size_t)(shuf_rng % (uint64_t)(s_idx + 1U));
+                tmp = supp[s_idx];
+                supp[s_idx] = supp[swap_j];
+                supp[swap_j] = tmp;
+            }
+            memset(err_words[n_err], 0, sizeof(err_words[n_err]));
+            half = n_supp / 2U;
+            for (s_idx = 0U; s_idx < half; s_idx++) {
+                uint32_t pos = supp[s_idx];
+                err_words[n_err][pos / 64U] |= 1ULL << (pos % 64U);
+            }
+            n_err++;
+        }
+
+        rng = 0x9E3779B97F4A7C15ULL ^ (uint64_t)m_dup;
+        for (p_idx = 0U; p_idx < 64U; p_idx++) {
+            size_t w_idx;
+            memset(err_words[n_err], 0, sizeof(err_words[n_err]));
+            for (w_idx = 0U; w_idx < 2U * m_dup; w_idx++) {
+                uint64_t r0, r1, mask_w;
+                rng ^= rng << 13U;
+                rng ^= rng >> 7U;
+                rng ^= rng << 17U;
+                r0 = rng;
+                rng ^= rng << 13U;
+                rng ^= rng >> 7U;
+                rng ^= rng << 17U;
+                r1 = rng;
+                mask_w = r0 & r1;
+                if ((p_idx & 1U) != 0U) {
+                    uint64_t r2, r3;
+                    rng ^= rng << 13U;
+                    rng ^= rng >> 7U;
+                    rng ^= rng << 17U;
+                    r2 = rng;
+                    rng ^= rng << 13U;
+                    rng ^= rng >> 7U;
+                    rng ^= rng << 17U;
+                    r3 = rng;
+                    mask_w |= r2 & r3;
+                }
+                err_words[n_err][w_idx] = mask_w;
+            }
+            n_err++;
+        }
+
+        for (e_idx = 0U; e_idx < n_err; e_idx++) {
+            uint8_t d0_byte;
+            for (b_idx = 0U; b_idx < 256U; b_idx++) {
+                size_t base = b_idx * 2U * m_dup;
+                for (rep = 0U; rep < m_dup; rep++) {
+                    v_words[base + 2U * rep] = cw0[b_idx] ^ err_words[e_idx][2U * rep];
+                    v_words[base + 2U * rep + 1U] = cw1[b_idx] ^ err_words[e_idx][2U * rep + 1U];
+                }
+            }
+            (void)ohqc_set_tier("purec");
+            ohqc_dispatch_fht128_decode(rx_ref, v_words, 256U, m_dup);
+            d0_byte = rx_ref[0];
+            for (b_idx = 0U; b_idx < 256U; b_idx++) {
+                if (rx_ref[b_idx] != (uint8_t)((uint8_t)b_idx ^ d0_byte)) {
+                    coset_ok = 0;
+                }
+            }
+            for (t_idx = 0U; t_idx < n_tiers; t_idx++) {
+                (void)ohqc_set_tier(tiers[t_idx]);
+                memset(rx_got, 0, sizeof(rx_got));
+                ohqc_dispatch_fht128_decode(rx_got, v_words, 256U, m_dup);
+                if (memcmp(rx_got, rx_ref, 256U) != 0) {
+                    tier_ok = 0;
+                }
+            }
+        }
+    }
+
+    check_true("FHT-128 syndrome tie-break 256-coset equivariance", coset_ok == 1);
+    check_true("FHT-128 syndrome tie-break cross-tier parity", tier_ok == 1);
+}
+
 /* =========================================================================
  * 4. Multi-Threaded pthread Concurrency Test
  * ========================================================================= */
@@ -1546,11 +1695,11 @@ int main(int argc, char **argv) {
     }
 
     /* 1. Version & Tier Introspection Checks */
-    check_true("ohqc_version == 0.1.0", strcmp(ohqc_version(), "0.1.0") == 0);
-    check_true("OHQC_VERSION == 0.1.0", strcmp(OHQC_VERSION, "0.1.0") == 0);
+    check_true("ohqc_version == 0.1.1", strcmp(ohqc_version(), "0.1.1") == 0);
+    check_true("OHQC_VERSION == 0.1.1", strcmp(OHQC_VERSION, "0.1.1") == 0);
     check_true("OHQC_VERSION_MAJOR == 0", OHQC_VERSION_MAJOR == 0);
     check_true("OHQC_VERSION_MINOR == 1", OHQC_VERSION_MINOR == 1);
-    check_true("OHQC_VERSION_PATCH == 0", OHQC_VERSION_PATCH == 0);
+    check_true("OHQC_VERSION_PATCH == 1", OHQC_VERSION_PATCH == 1);
 
     num_avail = ohqc_available_tiers(avail, 8U);
     check_true("ohqc_available_tiers >= 1", num_avail >= 1U && ohqc_available_tiers(NULL, 0U) == num_avail);
@@ -1613,6 +1762,8 @@ int main(int argc, char **argv) {
 
     /* 3. Pairwise Cross-Tier Matrix & Multi-Threaded Concurrency */
     test_pairwise_tier_matrix();
+    test_fht128_syndrome_tiebreak_coset_equivariance();
+    printf("FHT-128 syndrome tie-break coset equivariance & cross-tier parity ... OK\n");
 
 #if OHQC_HAS_PTHREAD_TEST
     (void)ohqc_set_tier_code(OHQC_TIER_AUTO);

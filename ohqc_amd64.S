@@ -4844,6 +4844,39 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx512)
     testq %rdx, %rdx
     jz .Lfht512_done
 .Lfht512_sym_loop:
+    movq 0(%rsi), %rax
+    movq 8(%rsi), %r11
+    andl $1, %r11d
+    shll $7, %r11d
+    orl $1, %r11d
+    movl %eax, %r9d
+    andl $6, %r9d
+    orl %r9d, %r11d
+    movl %eax, %r9d
+    shrl $1, %r9d
+    andl $8, %r9d
+    orl %r9d, %r11d
+    movl %eax, %r9d
+    shrl $4, %r9d
+    andl $16, %r9d
+    orl %r9d, %r11d
+    movl %eax, %r9d
+    shrl $11, %r9d
+    andl $32, %r9d
+    orl %r9d, %r11d
+    shrq $26, %rax
+    andl $64, %eax
+    orl %eax, %r11d
+    movl 0(%rsi), %r10d
+    andl $1, %r10d
+    xorl %eax, %eax
+    subl %r10d, %eax
+    andl $0xFF, %eax
+    xorl %eax, %r11d
+    vmovd %r10d, %xmm4
+    vpbroadcastw %xmm4, %ymm28
+    vmovd %r11d, %xmm4
+    vpbroadcastd %xmm4, %zmm29
     vmovdqa64 %zmm26, %zmm4
     vmovdqa64 %zmm26, %zmm5
     movq %rcx, %r9
@@ -4956,67 +4989,83 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx512)
     vpxord %zmm27, %zmm27, %zmm27
     vmovdqa %ymm0, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 576(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vextracti64x4 $1, %zmm0, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 640(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vmovdqa %ymm1, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 704(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vextracti64x4 $1, %zmm1, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 768(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vmovdqa %ymm2, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 832(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vextracti64x4 $1, %zmm2, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 896(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vmovdqa %ymm3, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 960(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vextracti64x4 $1, %zmm3, %ymm4
     vpabsw %ymm4, %ymm5
+    vpsubw %ymm28, %ymm4, %ymm4
     vpsrlw $15, %ymm4, %ymm4
     vpmovzxwd %ymm5, %zmm5
     vpslld $8, %zmm5, %zmm5
     vpmovzxwd %ymm4, %zmm4
     vpternlogd $0xFE, 1024(%r8), %zmm4, %zmm5
+    vpxord %zmm29, %zmm5, %zmm5
     vpmaxud %zmm5, %zmm27, %zmm27
     vextracti64x4 $1, %zmm27, %ymm4
     vpmaxud %ymm4, %ymm27, %ymm4
@@ -5027,6 +5076,7 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx512)
     vpshufd $0xB1, %xmm4, %xmm5
     vpmaxud %xmm5, %xmm4, %xmm4
     vmovd %xmm4, %eax
+    xorl %r11d, %eax
     movl %eax, %r9d
     notl %eax
     shrl $1, %eax
@@ -5059,18 +5109,24 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx512)
     vpxord %zmm25, %zmm25, %zmm25
     vpxord %zmm26, %zmm26, %zmm26
     vpxord %zmm27, %zmm27, %zmm27
+    vpxord %zmm28, %zmm28, %zmm28
+    vpxord %zmm29, %zmm29, %zmm29
 #if defined(_WIN64)
     movq 0(%rsp), %rdi
     movq $0, 0(%rsp)
     movq 8(%rsp), %rsi
     movq $0, 8(%rsp)
     addq $24, %rsp
+    xorq %r10, %r10
+    xorq %r11, %r11
     xorq %r8, %r8
     xorq %r9, %r9
     xorq %rax, %rax
     xorq %rcx, %rcx
     xorq %rdx, %rdx
 #else
+    xorq %r10, %r10
+    xorq %r11, %r11
     xorq %r8, %r8
     xorq %r9, %r9
     xorq %rax, %rax
@@ -5104,13 +5160,41 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx2)
 #endif
     vmovd %ecx, %xmm13
     vpbroadcastb %xmm13, %ymm13
-    vmovdqa 1088(%r8), %ymm10
-    vmovdqa 1120(%r8), %ymm11
-    vmovdqa 1152(%r8), %ymm12
     testq %rdx, %rdx
     jz .Lfht2_done
 .Lfht2_sym_loop:
+    movq 0(%rsi), %rax
+    movq 8(%rsi), %r11
+    andl $1, %r11d
+    shll $7, %r11d
+    orl $1, %r11d
+    movl %eax, %r9d
+    andl $6, %r9d
+    orl %r9d, %r11d
+    movl %eax, %r9d
+    shrl $1, %r9d
+    andl $8, %r9d
+    orl %r9d, %r11d
+    movl %eax, %r9d
+    shrl $4, %r9d
+    andl $16, %r9d
+    orl %r9d, %r11d
+    movl %eax, %r9d
+    shrl $11, %r9d
+    andl $32, %r9d
+    orl %r9d, %r11d
+    shrq $26, %rax
+    andl $64, %eax
+    orl %eax, %r11d
+    movl 0(%rsi), %r10d
+    andl $1, %r10d
+    xorl %eax, %eax
+    subl %r10d, %eax
+    andl $0xFF, %eax
+    xorl %eax, %r11d
     vmovdqa 1088(%r8), %ymm10
+    vmovdqa 1120(%r8), %ymm11
+    vmovdqa 1152(%r8), %ymm12
     vpxor %ymm0, %ymm0, %ymm0
     vpxor %ymm1, %ymm1, %ymm1
     vpxor %ymm2, %ymm2, %ymm2
@@ -5324,149 +5408,185 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx2)
     vpsubw %ymm7, %ymm3, %ymm7
     vmovdqa %ymm8, %ymm3
     vpxor %ymm9, %ymm9, %ymm9
+    vmovd %r10d, %xmm11
+    vpbroadcastw %xmm11, %xmm11
+    vmovd %r11d, %xmm12
+    vpbroadcastd %xmm12, %ymm12
     vmovdqa %xmm0, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 576(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm0, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 608(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm1, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 640(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm1, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 672(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm2, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 704(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm2, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 736(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm3, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 768(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm3, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 800(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm4, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 832(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm4, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 864(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm5, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 896(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm5, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 928(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm6, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 960(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm6, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 992(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vmovdqa %xmm7, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 1024(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm7, %xmm8
     vpabsw %xmm8, %xmm10
+    vpsubw %xmm11, %xmm8, %xmm8
     vpsrlw $15, %xmm8, %xmm8
     vpmovzxwd %xmm10, %ymm10
     vpslld $8, %ymm10, %ymm10
     vpmovzxwd %xmm8, %ymm8
     vpor %ymm8, %ymm10, %ymm10
     vpor 1056(%r8), %ymm10, %ymm10
+    vpxor %ymm12, %ymm10, %ymm10
     vpmaxud %ymm10, %ymm9, %ymm9
     vextracti128 $1, %ymm9, %xmm8
     vpmaxud %xmm8, %xmm9, %xmm9
@@ -5475,6 +5595,7 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx2)
     vpshufd $0xB1, %xmm9, %xmm8
     vpmaxud %xmm8, %xmm9, %xmm9
     vmovd %xmm9, %eax
+    xorl %r11d, %eax
     movl %eax, %r9d
     notl %eax
     shrl $1, %eax
@@ -5531,12 +5652,16 @@ OHQC_FUNC_START(ohqc_fht128_decode_avx2)
     movq 8(%rsp), %rsi
     movq $0, 8(%rsp)
     addq $152, %rsp
+    xorq %r10, %r10
+    xorq %r11, %r11
     xorq %r8, %r8
     xorq %r9, %r9
     xorq %rax, %rax
     xorq %rcx, %rcx
     xorq %rdx, %rdx
 #else
+    xorq %r10, %r10
+    xorq %r11, %r11
     xorq %r8, %r8
     xorq %r9, %r9
     xorq %rax, %rax
@@ -6045,74 +6170,253 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     psubw %xmm15, %xmm0
     movdqa %xmm0, %xmm15
     movq %r10, %xmm0
+    movq %rsi, %r9
+    movq %rcx, %rax
+    shlq $4, %rax
+    subq %rax, %r9
+    movq 0(%r9), %rax
+    movq 8(%r9), %r10
+    andl $1, %r10d
+    shll $7, %r10d
+    orl $1, %r10d
+    movl %eax, %r9d
+    andl $6, %r9d
+    orl %r9d, %r10d
+    movl %eax, %r9d
+    shrl $1, %r9d
+    andl $8, %r9d
+    orl %r9d, %r10d
+    movl %eax, %r9d
+    shrl $4, %r9d
+    andl $16, %r9d
+    orl %r9d, %r10d
+    movl %eax, %r9d
+    shrl $11, %r9d
+    andl $32, %r9d
+    orl %r9d, %r10d
+    movq %rax, %r9
+    shrq $26, %r9
+    andl $64, %r9d
+    orl %r9d, %r10d
+    andl $1, %eax
+    xorl %r9d, %r9d
+    subl %eax, %r9d
+    andl $0xFF, %r9d
+    xorl %r9d, %r10d
+    shll $16, %r10d
+    orl %r10d, %eax
+    shlq $32, %rcx
+    orq %rcx, %rax
+    movq %xmm0, %r10
+    pinsrq $1, %r11, %xmm0
+    psubw %xmm8, %xmm0
+    paddw %xmm8, %xmm8
+    paddw %xmm0, %xmm8
+    movq %xmm0, %r10
+    pextrq $1, %xmm0, %r11
+    pextrq $1, %xmm8, %r9
+    pmovsxwd %xmm8, %xmm0
+    movd %eax, %xmm8
+    pmovzxwd %xmm8, %xmm8
+    pshufd $0x00, %xmm8, %xmm8
+    psubd %xmm8, %xmm0
+    paddd %xmm0, %xmm8
+    psrld $31, %xmm0
+    pabsd %xmm8, %xmm8
+    pslld $8, %xmm8
+    por %xmm0, %xmm8
+    por 576(%r8), %xmm8
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm8
+    movq %r9, %xmm0
+    movq %xmm1, %rcx
+    pextrq $1, %xmm1, %r9
+    pmovsxwd %xmm0, %xmm0
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
+    psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 592(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm8
+    movq %r10, %xmm0
+    pmovsxwd %xmm0, %xmm0
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
+    psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 832(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm8
+    movq %r11, %xmm0
+    pmovsxwd %xmm0, %xmm0
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
+    psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 848(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm8
+    movq %rcx, %xmm1
+    pinsrq $1, %r9, %xmm1
+    movq %rax, %rcx
+    shrq $32, %rcx
     movdqa %xmm1, %xmm0
     paddw %xmm9, %xmm1
-    movq %xmm0, %rax
-    pextrq $1, %xmm0, %r9
+    psubw %xmm9, %xmm0
+    movdqa %xmm8, %xmm9
+    movdqa %xmm0, %xmm8
+    pextrq $1, %xmm1, %r9
     pmovsxwd %xmm1, %xmm0
-    pabsd %xmm0, %xmm9
-    pslld $8, %xmm9
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
     psrld $31, %xmm0
-    por %xmm0, %xmm9
-    por 608(%r8), %xmm9
-    psrldq $8, %xmm1
-    pmovsxwd %xmm1, %xmm1
-    pabsd %xmm1, %xmm0
-    pslld $8, %xmm0
-    psrld $31, %xmm1
-    por %xmm1, %xmm0
-    por 624(%r8), %xmm0
-    pmaxud %xmm0, %xmm9
-    movq %rax, %xmm1
-    pmovsxwd %xmm1, %xmm1
-    pabsd %xmm1, %xmm0
-    pslld $8, %xmm0
-    psrld $31, %xmm1
-    por %xmm1, %xmm0
-    por 864(%r8), %xmm0
-    pmaxud %xmm0, %xmm9
-    movq %r9, %xmm1
-    pmovsxwd %xmm1, %xmm1
-    pabsd %xmm1, %xmm0
-    pslld $8, %xmm0
-    psrld $31, %xmm1
-    por %xmm1, %xmm0
-    por 880(%r8), %xmm0
-    pmaxud %xmm0, %xmm9
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 608(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm9
+    movq %r9, %xmm0
+    pmovsxwd %xmm0, %xmm0
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
+    psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 624(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm9
+    pmovsxwd %xmm8, %xmm0
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
+    psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 864(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm9
+    psrldq $8, %xmm8
+    pmovsxwd %xmm8, %xmm0
+    movd %eax, %xmm1
+    pmovzxwd %xmm1, %xmm1
+    pshufd $0x00, %xmm1, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
+    psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
+    por %xmm0, %xmm1
+    por 880(%r8), %xmm1
+    movd %eax, %xmm0
+    pmovzxwd %xmm0, %xmm0
+    pshufd $0x55, %xmm0, %xmm0
+    pxor %xmm0, %xmm1
+    pmaxud %xmm1, %xmm9
+    movd %eax, %xmm8
+    pmovzxwd %xmm8, %xmm8
     movdqa %xmm2, %xmm0
     paddw %xmm10, %xmm2
     psubw %xmm10, %xmm0
     movdqa %xmm0, %xmm10
     pmovsxwd %xmm2, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
+    pshufd $0x00, %xmm8, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
     psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
     por %xmm0, %xmm1
     por 640(%r8), %xmm1
+    pshufd $0x55, %xmm8, %xmm0
+    pxor %xmm0, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm2
     pmovsxwd %xmm2, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
+    pshufd $0x00, %xmm8, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
     psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
     por %xmm0, %xmm1
     por 656(%r8), %xmm1
+    pshufd $0x55, %xmm8, %xmm0
+    pxor %xmm0, %xmm1
     pmaxud %xmm1, %xmm9
     pmovsxwd %xmm10, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
+    pshufd $0x00, %xmm8, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
     psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
     por %xmm0, %xmm1
     por 896(%r8), %xmm1
+    pshufd $0x55, %xmm8, %xmm0
+    pxor %xmm0, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm10
     pmovsxwd %xmm10, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
+    pshufd $0x00, %xmm8, %xmm1
+    psubd %xmm1, %xmm0
+    paddd %xmm0, %xmm1
     psrld $31, %xmm0
+    pabsd %xmm1, %xmm1
+    pslld $8, %xmm1
     por %xmm0, %xmm1
     por 912(%r8), %xmm1
+    pshufd $0x55, %xmm8, %xmm0
+    pxor %xmm0, %xmm1
     pmaxud %xmm1, %xmm9
+    pshufd $0x55, %xmm8, %xmm2
+    pshufd $0x00, %xmm8, %xmm8
     movdqa %xmm3, %xmm0
     paddw %xmm11, %xmm3
     psubw %xmm11, %xmm0
@@ -6120,32 +6424,40 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     pmovsxwd %xmm3, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 672(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm3
     pmovsxwd %xmm3, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 688(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     pmovsxwd %xmm11, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 928(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm11
     pmovsxwd %xmm11, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 944(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     movdqa %xmm4, %xmm0
     paddw %xmm12, %xmm4
@@ -6154,32 +6466,40 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     pmovsxwd %xmm4, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 704(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm4
     pmovsxwd %xmm4, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 720(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     pmovsxwd %xmm12, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 960(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm12
     pmovsxwd %xmm12, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 976(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     movdqa %xmm5, %xmm0
     paddw %xmm13, %xmm5
@@ -6188,32 +6508,40 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     pmovsxwd %xmm5, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 736(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm5
     pmovsxwd %xmm5, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 752(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     pmovsxwd %xmm13, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 992(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm13
     pmovsxwd %xmm13, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 1008(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     movdqa %xmm6, %xmm0
     paddw %xmm14, %xmm6
@@ -6222,32 +6550,40 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     pmovsxwd %xmm6, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 768(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm6
     pmovsxwd %xmm6, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 784(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     pmovsxwd %xmm14, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 1024(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm14
     pmovsxwd %xmm14, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 1040(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     movdqa %xmm7, %xmm0
     paddw %xmm15, %xmm7
@@ -6256,74 +6592,50 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     pmovsxwd %xmm7, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 800(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm7
     pmovsxwd %xmm7, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 816(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     pmovsxwd %xmm15, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 1056(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     psrldq $8, %xmm15
     pmovsxwd %xmm15, %xmm0
     pabsd %xmm0, %xmm1
     pslld $8, %xmm1
+    psubd %xmm8, %xmm0
     psrld $31, %xmm0
     por %xmm0, %xmm1
     por 1072(%r8), %xmm1
-    pmaxud %xmm1, %xmm9
-    movq %r10, %xmm2
-    pinsrq $1, %r11, %xmm2
-    movdqa %xmm2, %xmm0
-    paddw %xmm8, %xmm2
-    psubw %xmm8, %xmm0
-    movdqa %xmm0, %xmm8
-    pmovsxwd %xmm2, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
-    psrld $31, %xmm0
-    por %xmm0, %xmm1
-    por 576(%r8), %xmm1
-    pmaxud %xmm1, %xmm9
-    psrldq $8, %xmm2
-    pmovsxwd %xmm2, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
-    psrld $31, %xmm0
-    por %xmm0, %xmm1
-    por 592(%r8), %xmm1
-    pmaxud %xmm1, %xmm9
-    pmovsxwd %xmm8, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
-    psrld $31, %xmm0
-    por %xmm0, %xmm1
-    por 832(%r8), %xmm1
-    pmaxud %xmm1, %xmm9
-    psrldq $8, %xmm8
-    pmovsxwd %xmm8, %xmm0
-    pabsd %xmm0, %xmm1
-    pslld $8, %xmm1
-    psrld $31, %xmm0
-    por %xmm0, %xmm1
-    por 848(%r8), %xmm1
+    pxor %xmm2, %xmm1
     pmaxud %xmm1, %xmm9
     pshufd $0x4E, %xmm9, %xmm0
     pmaxud %xmm0, %xmm9
     pshufd $0xB1, %xmm9, %xmm0
     pmaxud %xmm0, %xmm9
+    shrl $16, %eax
+    andl $0xFF, %eax
+    movl %eax, %r9d
     movd %xmm9, %eax
+    xorl %r9d, %eax
     movl %eax, %r9d
     notl %eax
     shrl $1, %eax
