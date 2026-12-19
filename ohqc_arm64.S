@@ -51,6 +51,51 @@ OHQC_FUNC_START(ohqc_clmul_batch2x2_arm64)
     ret
 OHQC_FUNC_END(ohqc_clmul_batch2x2_arm64)
 
+OHQC_FUNC_START(ohqc_poly_xor_arm64)
+.Lpoly_xor_arm64_loop8:
+    cmp x2, #8
+    b.lo .Lpoly_xor_arm64_loop2
+    ld1 { v0.16b, v1.16b, v2.16b, v3.16b }, [x1], #64
+    ld1 { v4.16b, v5.16b, v6.16b, v7.16b }, [x0]
+    eor v4.16b, v4.16b, v0.16b
+    eor v5.16b, v5.16b, v1.16b
+    eor v6.16b, v6.16b, v2.16b
+    eor v7.16b, v7.16b, v3.16b
+    st1 { v4.16b, v5.16b, v6.16b, v7.16b }, [x0], #64
+    sub x2, x2, #8
+    b .Lpoly_xor_arm64_loop8
+.Lpoly_xor_arm64_loop2:
+    cmp x2, #2
+    b.lo .Lpoly_xor_arm64_tail
+    ld1 { v0.16b }, [x1], #16
+    ld1 { v1.16b }, [x0]
+    eor v1.16b, v1.16b, v0.16b
+    st1 { v1.16b }, [x0], #16
+    sub x2, x2, #2
+    b .Lpoly_xor_arm64_loop2
+.Lpoly_xor_arm64_tail:
+    cbz x2, .Lpoly_xor_arm64_done
+    ldr x3, [x1]
+    ldr x4, [x0]
+    eor x4, x4, x3
+    str x4, [x0]
+.Lpoly_xor_arm64_done:
+    eor v0.16b, v0.16b, v0.16b
+    eor v1.16b, v1.16b, v1.16b
+    eor v2.16b, v2.16b, v2.16b
+    eor v3.16b, v3.16b, v3.16b
+    eor v4.16b, v4.16b, v4.16b
+    eor v5.16b, v5.16b, v5.16b
+    eor v6.16b, v6.16b, v6.16b
+    eor v7.16b, v7.16b, v7.16b
+    mov x0, xzr
+    mov x1, xzr
+    mov x2, xzr
+    mov x3, xzr
+    mov x4, xzr
+    ret
+OHQC_FUNC_END(ohqc_poly_xor_arm64)
+
 OHQC_FUNC_START(ohqc_origami_permute512_arm64)
     ldp x2, x3, [x0, #0]
     ldp x4, x5, [x0, #16]
@@ -731,6 +776,124 @@ OHQC_FUNC_START(ohqc_gf256_mul_acc_neon)
     mov x5, xzr
     ret
 OHQC_FUNC_END(ohqc_gf256_mul_acc_neon)
+
+OHQC_FUNC_START(ohqc_gf256_rs_encode_neon)
+    ld1 { v16.16b, v17.16b, v18.16b, v19.16b }, [x4]
+    add x5, x4, #64
+    ld1 { v20.16b, v21.16b }, [x5]
+    ld1 { v4.16b, v5.16b, v6.16b, v7.16b }, [x3]
+    ushr v24.16b, v4.16b, #4
+    and v4.16b, v4.16b, v21.16b
+    ushr v25.16b, v5.16b, #4
+    and v5.16b, v5.16b, v21.16b
+    ushr v26.16b, v6.16b, #4
+    and v6.16b, v6.16b, v21.16b
+    ushr v27.16b, v7.16b, #4
+    and v7.16b, v7.16b, v21.16b
+    eor v0.16b, v0.16b, v0.16b
+    eor v1.16b, v1.16b, v1.16b
+    eor v2.16b, v2.16b, v2.16b
+    eor v3.16b, v3.16b, v3.16b
+    eor v31.16b, v31.16b, v31.16b
+    add x5, x1, x2
+    cbz x2, .Lrs_enc_neon_store
+.Lrs_enc_neon_loop:
+    sub x5, x5, #1
+    ld1r { v22.16b }, [x5]
+    dup v23.16b, v3.b[15]
+    eor v22.16b, v22.16b, v23.16b
+    ext v3.16b, v2.16b, v3.16b, #15
+    ext v2.16b, v1.16b, v2.16b, #15
+    ext v1.16b, v0.16b, v1.16b, #15
+    ext v0.16b, v31.16b, v0.16b, #15
+    and v28.16b, v22.16b, v16.16b
+    cmlt v23.16b, v22.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v22.16b, v22.16b, #1
+    eor v22.16b, v22.16b, v23.16b
+    and v23.16b, v22.16b, v17.16b
+    eor v28.16b, v28.16b, v23.16b
+    cmlt v23.16b, v22.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v22.16b, v22.16b, #1
+    eor v22.16b, v22.16b, v23.16b
+    and v23.16b, v22.16b, v18.16b
+    eor v28.16b, v28.16b, v23.16b
+    cmlt v23.16b, v22.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v22.16b, v22.16b, #1
+    eor v22.16b, v22.16b, v23.16b
+    and v23.16b, v22.16b, v19.16b
+    eor v28.16b, v28.16b, v23.16b
+    mov v29.16b, v28.16b
+    cmlt v23.16b, v29.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v29.16b, v29.16b, #1
+    eor v29.16b, v29.16b, v23.16b
+    cmlt v23.16b, v29.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v29.16b, v29.16b, #1
+    eor v29.16b, v29.16b, v23.16b
+    cmlt v23.16b, v29.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v29.16b, v29.16b, #1
+    eor v29.16b, v29.16b, v23.16b
+    cmlt v23.16b, v29.16b, #0
+    and v23.16b, v23.16b, v20.16b
+    shl v29.16b, v29.16b, #1
+    eor v29.16b, v29.16b, v23.16b
+    tbl v23.16b, { v28.16b }, v4.16b
+    tbl v30.16b, { v29.16b }, v24.16b
+    eor v23.16b, v23.16b, v30.16b
+    eor v0.16b, v0.16b, v23.16b
+    tbl v23.16b, { v28.16b }, v5.16b
+    tbl v30.16b, { v29.16b }, v25.16b
+    eor v23.16b, v23.16b, v30.16b
+    eor v1.16b, v1.16b, v23.16b
+    tbl v23.16b, { v28.16b }, v6.16b
+    tbl v30.16b, { v29.16b }, v26.16b
+    eor v23.16b, v23.16b, v30.16b
+    eor v2.16b, v2.16b, v23.16b
+    tbl v23.16b, { v28.16b }, v7.16b
+    tbl v30.16b, { v29.16b }, v27.16b
+    eor v23.16b, v23.16b, v30.16b
+    eor v3.16b, v3.16b, v23.16b
+    subs x2, x2, #1
+    b.ne .Lrs_enc_neon_loop
+.Lrs_enc_neon_store:
+    st1 { v0.16b, v1.16b, v2.16b, v3.16b }, [x0]
+    eor v0.16b, v0.16b, v0.16b
+    eor v1.16b, v1.16b, v1.16b
+    eor v2.16b, v2.16b, v2.16b
+    eor v3.16b, v3.16b, v3.16b
+    eor v4.16b, v4.16b, v4.16b
+    eor v5.16b, v5.16b, v5.16b
+    eor v6.16b, v6.16b, v6.16b
+    eor v7.16b, v7.16b, v7.16b
+    eor v16.16b, v16.16b, v16.16b
+    eor v17.16b, v17.16b, v17.16b
+    eor v18.16b, v18.16b, v18.16b
+    eor v19.16b, v19.16b, v19.16b
+    eor v20.16b, v20.16b, v20.16b
+    eor v21.16b, v21.16b, v21.16b
+    eor v22.16b, v22.16b, v22.16b
+    eor v23.16b, v23.16b, v23.16b
+    eor v24.16b, v24.16b, v24.16b
+    eor v25.16b, v25.16b, v25.16b
+    eor v26.16b, v26.16b, v26.16b
+    eor v27.16b, v27.16b, v27.16b
+    eor v28.16b, v28.16b, v28.16b
+    eor v29.16b, v29.16b, v29.16b
+    eor v30.16b, v30.16b, v30.16b
+    eor v31.16b, v31.16b, v31.16b
+    mov x0, xzr
+    mov x1, xzr
+    mov x2, xzr
+    mov x3, xzr
+    mov x4, xzr
+    mov x5, xzr
+    ret
+OHQC_FUNC_END(ohqc_gf256_rs_encode_neon)
 
 OHQC_FUNC_START(ohqc_fht128_decode_arm64)
     cbz x2, .Lfht_arm64_done

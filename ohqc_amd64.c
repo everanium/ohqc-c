@@ -10,6 +10,7 @@
 #if !defined(OHQC_PUREC_ONLY) && !defined(OHQC_FORCE_PORTABLE) && \
     (defined(__x86_64__) || defined(_M_X64))
 
+#include <stddef.h>
 #include <stdlib.h>
 
 #if defined(_MSC_VER)
@@ -68,10 +69,12 @@ extern void ohqc_gf256_rs_encode_gfni_avx2(
     uint8_t *cw_buf64, const uint8_t *msg, size_t k, const uint8_t gen_top64[64]) OHQC_INTERNAL;
 extern uint32_t ohqc_rs_decode_ct_gfni_avx2(
     uint8_t *msg_out, const uint8_t *rx, size_t n1, size_t k, size_t delta) OHQC_INTERNAL;
-extern void ohqc_gf256_mul_acc_gfni(
-    uint8_t *acc, const uint8_t *vec, uint32_t scalar_b, size_t chunks64) OHQC_INTERNAL;
-extern void ohqc_gf256_mul_acc_gfni_avx2(
-    uint8_t *acc, const uint8_t *vec, uint32_t scalar_b, size_t chunks32) OHQC_INTERNAL;
+extern void ohqc_gf256_rs_encode_avx2(
+    uint8_t *cw_buf64, const uint8_t *msg, size_t k,
+    const uint8_t gen_top64[64], const void *consts) OHQC_INTERNAL;
+extern void ohqc_gf256_rs_encode_ssse3(
+    uint8_t *cw_buf64, const uint8_t *msg, size_t k,
+    const uint8_t gen_top64[64], const void *consts) OHQC_INTERNAL;
 extern void ohqc_gf256_mul_acc_avx2(
     uint8_t *acc, const uint8_t *vec, uint32_t scalar_b, size_t chunks32, const void *consts) OHQC_INTERNAL;
 extern void ohqc_gf256_mul_acc_ssse3(
@@ -558,25 +561,6 @@ static OHQC_ALIGN64 const uint8_t k_rs_gen_top64_29[64] = {
     0xebU, 0x52U, 0xe8U, 0x7aU, 0x43U, 0x62U, 0x33U, 0xbcU, 0xe6U, 0x52U, 0xa4U, 0x75U, 0x67U, 0xb8U, 0xd1U, 0xdaU,
     0xf4U, 0xb5U, 0x7aU, 0x0aU, 0x19U, 0x8aU, 0xd8U, 0xb6U, 0xe1U, 0x91U, 0x64U, 0xf4U, 0x05U, 0x8eU, 0xd5U, 0xeeU,
     0x0fU, 0x96U, 0x3bU, 0x1cU, 0xf4U, 0xdeU, 0xfcU, 0x55U, 0x7dU, 0x3bU, 0x34U, 0xd7U, 0xb4U, 0x22U, 0xadU, 0xd0U,
-};
-
-static OHQC_ALIGN64 const uint8_t k_rs_gen_low64_15[64] = {
-    0x4aU, 0x51U, 0xe0U, 0x72U, 0xddU, 0x73U, 0x6eU, 0x58U, 0x5bU, 0x97U, 0x8bU, 0x97U, 0x54U, 0xb8U, 0x15U, 0xf2U,
-    0x61U, 0xc7U, 0x57U, 0x71U, 0x68U, 0xb8U, 0xc5U, 0x6fU, 0x59U, 0x51U, 0x9cU, 0x47U, 0x80U, 0xd9U, 0x00U, 0x00U,
-    0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-    0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-};
-static OHQC_ALIGN64 const uint8_t k_rs_gen_low64_16[64] = {
-    0x38U, 0xb4U, 0x91U, 0x1eU, 0x83U, 0x69U, 0x1cU, 0x3cU, 0x6bU, 0x21U, 0xceU, 0xb8U, 0x9bU, 0xf9U, 0x99U, 0xe7U,
-    0x70U, 0x0bU, 0xe7U, 0x01U, 0x90U, 0xc9U, 0x47U, 0x3eU, 0x08U, 0x96U, 0x8eU, 0xf6U, 0x21U, 0xd6U, 0x1aU, 0x96U,
-    0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-    0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
-};
-static OHQC_ALIGN64 const uint8_t k_rs_gen_low64_29[64] = {
-    0x23U, 0xcbU, 0x23U, 0x34U, 0xa5U, 0x79U, 0x7dU, 0x49U, 0x88U, 0x2aU, 0xebU, 0x52U, 0xe8U, 0x7aU, 0x43U, 0x62U,
-    0x33U, 0xbcU, 0xe6U, 0x52U, 0xa4U, 0x75U, 0x67U, 0xb8U, 0xd1U, 0xdaU, 0xf4U, 0xb5U, 0x7aU, 0x0aU, 0x19U, 0x8aU,
-    0xd8U, 0xb6U, 0xe1U, 0x91U, 0x64U, 0xf4U, 0x05U, 0x8eU, 0xd5U, 0xeeU, 0x0fU, 0x96U, 0x3bU, 0x1cU, 0xf4U, 0xdeU,
-    0xfcU, 0x55U, 0x7dU, 0x3bU, 0x34U, 0xd7U, 0xb4U, 0x22U, 0xadU, 0xd0U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
 };
 
 static OHQC_ALIGN64 const uint8_t k_rs_syn_pow_vec[90 * 64] = {
@@ -1477,23 +1461,25 @@ void ohqc_dispatch_keccak_f1600(uint64_t state[25]) {
 void ohqc_dispatch_fht128_decode(
     uint8_t *rx_out, const uint64_t *v_words, size_t n1, size_t m_dup) {
     ohqc_tier_t tier = ohqc_active_tier();
-    if (n1 == 0U) {
+    if (n1 == 0U || m_dup == 0U) {
         return;
     }
-    if (tier == OHQC_TIER_AVX512) {
-        ohqc_fht128_decode_avx512(rx_out, v_words, n1, m_dup, k_fht_consts);
-        OHQC_MSAN_UNPOISON(rx_out, n1);
-        return;
-    }
-    if (tier == OHQC_TIER_AVX2) {
-        ohqc_fht128_decode_avx2(rx_out, v_words, n1, m_dup, k_fht_consts);
-        OHQC_MSAN_UNPOISON(rx_out, n1);
-        return;
-    }
-    if (tier == OHQC_TIER_PCLMUL) {
-        ohqc_fht128_decode_sse41(rx_out, v_words, n1, m_dup, k_fht_consts);
-        OHQC_MSAN_UNPOISON(rx_out, n1);
-        return;
+    if (m_dup <= 63U) {
+        if (tier == OHQC_TIER_AVX512) {
+            ohqc_fht128_decode_avx512(rx_out, v_words, n1, m_dup, k_fht_consts);
+            OHQC_MSAN_UNPOISON(rx_out, n1);
+            return;
+        }
+        if (tier == OHQC_TIER_AVX2) {
+            ohqc_fht128_decode_avx2(rx_out, v_words, n1, m_dup, k_fht_consts);
+            OHQC_MSAN_UNPOISON(rx_out, n1);
+            return;
+        }
+        if (tier == OHQC_TIER_PCLMUL) {
+            ohqc_fht128_decode_sse41(rx_out, v_words, n1, m_dup, k_fht_consts);
+            OHQC_MSAN_UNPOISON(rx_out, n1);
+            return;
+        }
     }
     ohqc_fht128_decode_purec(rx_out, v_words, n1, m_dup);
 }
@@ -1561,8 +1547,7 @@ typedef struct {
         struct {
             uint64_t l160_ta[96];
             uint64_t l160_tb[96];
-            uint64_t l160_p0[192];
-            uint64_t l160_p1[128];
+            uint64_t l160_pm[192];
             uint64_t l320_ta[160];
             uint64_t l320_tb[160];
             uint64_t l320_tp[320];
@@ -1602,12 +1587,16 @@ static void recon_8_to_16(uint64_t out[32], const uint64_t lp[3U * 16U]) {
     const uint64_t *p1 = &lp[16U];
     const uint64_t *pm = &lp[32U];
     size_t i;
-    for (i = 0U; i < 16U; i++) {
-        out[i]       = p0[i];
-        out[16U + i] = p1[i];
-    }
-    for (i = 0U; i < 16U; i++) {
-        out[8U + i] ^= pm[i] ^ p0[i] ^ p1[i];
+    for (i = 0U; i < 8U; i++) {
+        uint64_t p0l = p0[i];
+        uint64_t p0h = p0[8U + i];
+        uint64_t p1l = p1[i];
+        uint64_t p1h = p1[8U + i];
+        uint64_t t   = p0h ^ p1l;
+        out[i]       = p0l;
+        out[8U + i]  = t ^ p0l ^ pm[i];
+        out[16U + i] = t ^ p1h ^ pm[8U + i];
+        out[24U + i] = p1h;
     }
 }
 
@@ -1633,12 +1622,16 @@ static void recon_8_to_32(
     recon_8_to_16(q0, &lp[0U]);
     recon_8_to_16(q1, &lp[48U]);
     recon_8_to_16(qm, &lp[96U]);
-    for (i = 0U; i < 32U; i++) {
-        out[i]       = q0[i];
-        out[32U + i] = q1[i];
-    }
-    for (i = 0U; i < 32U; i++) {
-        out[16U + i] ^= qm[i] ^ q0[i] ^ q1[i];
+    for (i = 0U; i < 16U; i++) {
+        uint64_t q0l = q0[i];
+        uint64_t q0h = q0[16U + i];
+        uint64_t q1l = q1[i];
+        uint64_t q1h = q1[16U + i];
+        uint64_t t   = q0h ^ q1l;
+        out[i]       = q0l;
+        out[16U + i] = t ^ q0l ^ qm[i];
+        out[32U + i] = t ^ q1h ^ qm[16U + i];
+        out[48U + i] = q1h;
     }
 }
 
@@ -1660,12 +1653,16 @@ static void recon_4_to_8(uint64_t out[16], const uint64_t lp[3U * 8U]) {
     const uint64_t *p1 = &lp[8U];
     const uint64_t *pm = &lp[16U];
     size_t i;
-    for (i = 0U; i < 8U; i++) {
-        out[i]      = p0[i];
-        out[8U + i] = p1[i];
-    }
-    for (i = 0U; i < 8U; i++) {
-        out[4U + i] ^= pm[i] ^ p0[i] ^ p1[i];
+    for (i = 0U; i < 4U; i++) {
+        uint64_t p0l = p0[i];
+        uint64_t p0h = p0[4U + i];
+        uint64_t p1l = p1[i];
+        uint64_t p1h = p1[4U + i];
+        uint64_t t   = p0h ^ p1l;
+        out[i]       = p0l;
+        out[4U + i]  = t ^ p0l ^ pm[i];
+        out[8U + i]  = t ^ p1h ^ pm[4U + i];
+        out[12U + i] = p1h;
     }
 }
 
@@ -1705,17 +1702,16 @@ static void expand_4_to_2(uint64_t *la, uint64_t *lb, const uint64_t a[4], const
 }
 
 static void recon_2_to_4(uint64_t out[8], const uint64_t lp[3U * 4U]) {
-    const uint64_t *p0 = &lp[0U];
-    const uint64_t *p1 = &lp[4U];
-    const uint64_t *pm = &lp[8U];
-    size_t i;
-    for (i = 0U; i < 4U; i++) {
-        out[i]      = p0[i];
-        out[4U + i] = p1[i];
-    }
-    for (i = 0U; i < 4U; i++) {
-        out[2U + i] ^= pm[i] ^ p0[i] ^ p1[i];
-    }
+    uint64_t t0 = lp[2] ^ lp[4];
+    uint64_t t1 = lp[3] ^ lp[5];
+    out[0] = lp[0];
+    out[1] = lp[1];
+    out[2] = t0 ^ lp[0] ^ lp[8];
+    out[3] = t1 ^ lp[1] ^ lp[9];
+    out[4] = t0 ^ lp[6] ^ lp[10];
+    out[5] = t1 ^ lp[7] ^ lp[11];
+    out[6] = lp[6];
+    out[7] = lp[7];
 }
 
 static void mul_batch32(
@@ -1808,12 +1804,16 @@ static void mul_64x64(
 
     mul_batch32(&ws->m96.p64[0][0], &ws->m96.a32[0][0], &ws->m96.b32[0][0], 3U, tier, ws);
 
-    for (i = 0U; i < 64U; i++) {
-        out[i]       = ws->m96.p64[0][i];
-        out[64U + i] = ws->m96.p64[1][i];
-    }
-    for (i = 0U; i < 64U; i++) {
-        out[32U + i] ^= ws->m96.p64[2][i] ^ ws->m96.p64[0][i] ^ ws->m96.p64[1][i];
+    for (i = 0U; i < 32U; i++) {
+        uint64_t p0l = ws->m96.p64[0][i];
+        uint64_t p0h = ws->m96.p64[0][32U + i];
+        uint64_t p1l = ws->m96.p64[1][i];
+        uint64_t p1h = ws->m96.p64[1][32U + i];
+        uint64_t t   = p0h ^ p1l;
+        out[i]       = p0l;
+        out[32U + i] = t ^ p0l ^ ws->m96.p64[2][i];
+        out[64U + i] = t ^ p1h ^ ws->m96.p64[2][32U + i];
+        out[96U + i] = p1h;
     }
 }
 
@@ -1821,6 +1821,7 @@ static void mul_64x64(
 static void mul_96x96(
     uint64_t out[192], const uint64_t a[96], const uint64_t b[96],
     ohqc_tier_t tier, ohqc_clmul_leaf_ws_t *ws) {
+    size_t i;
     memcpy(ws->m96.a32[0], &a[0],  32U * sizeof(uint64_t));
     memcpy(ws->m96.b32[0], &b[0],  32U * sizeof(uint64_t));
     memcpy(ws->m96.a32[1], &a[32], 32U * sizeof(uint64_t));
@@ -1836,22 +1837,23 @@ static void mul_96x96(
 
     mul_batch32(&ws->m96.p64[0][0], &ws->m96.a32[0][0], &ws->m96.b32[0][0], 6U, tier, ws);
 
-    memset(out, 0, 192U * sizeof(uint64_t));
-    poly_xor_acc(&out[0U],   ws->m96.p64[0], 64U);
-    poly_xor_acc(&out[32U],  ws->m96.p64[0], 64U);
-    poly_xor_acc(&out[64U],  ws->m96.p64[0], 64U);
-
-    poly_xor_acc(&out[32U],  ws->m96.p64[1], 64U);
-    poly_xor_acc(&out[64U],  ws->m96.p64[1], 64U);
-    poly_xor_acc(&out[96U],  ws->m96.p64[1], 64U);
-
-    poly_xor_acc(&out[64U],  ws->m96.p64[2], 64U);
-    poly_xor_acc(&out[96U],  ws->m96.p64[2], 64U);
-    poly_xor_acc(&out[128U], ws->m96.p64[2], 64U);
-
-    poly_xor_acc(&out[32U],  ws->m96.p64[3], 64U);
-    poly_xor_acc(&out[64U],  ws->m96.p64[4], 64U);
-    poly_xor_acc(&out[96U],  ws->m96.p64[5], 64U);
+    for (i = 0U; i < 32U; i++) {
+        uint64_t p0l = ws->m96.p64[0][i];
+        uint64_t p0h = ws->m96.p64[0][32U + i];
+        uint64_t p1l = ws->m96.p64[1][i];
+        uint64_t p1h = ws->m96.p64[1][32U + i];
+        uint64_t p2l = ws->m96.p64[2][i];
+        uint64_t p2h = ws->m96.p64[2][32U + i];
+        uint64_t s0  = p0l ^ p0h;
+        uint64_t s1  = p1l ^ p1h;
+        uint64_t s2  = p2l ^ p2h;
+        out[i]        = p0l;
+        out[32U + i]  = s0 ^ p1l ^ ws->m96.p64[3][i];
+        out[64U + i]  = s0 ^ s1 ^ p2l ^ ws->m96.p64[3][32U + i] ^ ws->m96.p64[4][i];
+        out[96U + i]  = p0h ^ s1 ^ s2 ^ ws->m96.p64[4][32U + i] ^ ws->m96.p64[5][i];
+        out[128U + i] = p1h ^ s2 ^ ws->m96.p64[5][32U + i];
+        out[160U + i] = p2h;
+    }
 }
 
 /* 288x288 -> 576 words via streaming 3-way Karatsuba (6 x 96x96) */
@@ -1861,10 +1863,10 @@ static void mul_288x288(
     uint64_t *ta = ws->top.l288.ta;
     uint64_t *tb = ws->top.l288.tb;
     uint64_t *tp = ws->top.l288.tp;
-    memset(out, 0, 576U * sizeof(uint64_t));
 
     mul_96x96(tp, &a[0], &b[0], tier, ws);
-    poly_xor_acc(&out[0U],   tp, 192U);
+    memcpy(&out[0U], tp, 192U * sizeof(uint64_t));
+    memset(&out[192U], 0, 384U * sizeof(uint64_t));
     poly_xor_acc(&out[96U],  tp, 192U);
     poly_xor_acc(&out[192U], tp, 192U);
 
@@ -1900,29 +1902,20 @@ static void mul_160x160(
     ohqc_tier_t tier, ohqc_clmul_leaf_ws_t *ws) {
     uint64_t *ta = ws->top.tree320.l160_ta;
     uint64_t *tb = ws->top.tree320.l160_tb;
-    uint64_t *p0 = ws->top.tree320.l160_p0;
-    uint64_t *p1 = ws->top.tree320.l160_p1;
-    size_t i;
-    memset(out, 0, 320U * sizeof(uint64_t));
+    uint64_t *pm = ws->top.tree320.l160_pm;
 
-    mul_96x96(p0, &a[0],  &b[0],  tier, ws);
-    mul_64x64(p1, &a[96], &b[96], tier, ws);
+    mul_96x96(&out[0U],   &a[0],  &b[0],  tier, ws);
+    mul_64x64(&out[192U], &a[96], &b[96], tier, ws);
 
-    poly_xor_acc(&out[0U],   p0, 192U);
-    poly_xor_acc(&out[96U],  p0, 160U);
-    poly_xor_acc(&out[192U], p1, 128U);
-    poly_xor_acc(&out[96U],  p1, 128U);
+    poly_xor3(ta, &a[0], &a[96], 64U);
+    poly_xor3(tb, &b[0], &b[96], 64U);
+    memcpy(&ta[64U], &a[64U], 32U * sizeof(uint64_t));
+    memcpy(&tb[64U], &b[64U], 32U * sizeof(uint64_t));
 
-    for (i = 0U; i < 64U; i++) {
-        ta[i] = a[i] ^ a[96U + i];
-        tb[i] = b[i] ^ b[96U + i];
-    }
-    for (i = 64U; i < 96U; i++) {
-        ta[i] = a[i];
-        tb[i] = b[i];
-    }
-    mul_96x96(p0, ta, tb, tier, ws);
-    poly_xor_acc(&out[96U], p0, 160U);
+    mul_96x96(pm, ta, tb, tier, ws);
+    poly_xor_acc(pm, &out[0U],   160U);
+    poly_xor_acc(pm, &out[192U], 128U);
+    poly_xor_acc(&out[96U], pm,  160U);
 }
 
 /* 320x320 -> 640 words via 2-way Karatsuba (2 x 160) */
@@ -1932,20 +1925,23 @@ static void mul_320x320(
     uint64_t *ta = ws->top.tree320.l320_ta;
     uint64_t *tb = ws->top.tree320.l320_tb;
     uint64_t *tp = ws->top.tree320.l320_tp;
-    memset(out, 0, 640U * sizeof(uint64_t));
+    size_t i;
 
-    mul_160x160(tp, &a[0], &b[0], tier, ws);
-    poly_xor_acc(&out[0U],   tp, 320U);
-    poly_xor_acc(&out[160U], tp, 320U);
-
-    mul_160x160(tp, &a[160], &b[160], tier, ws);
-    poly_xor_acc(&out[320U], tp, 320U);
-    poly_xor_acc(&out[160U], tp, 320U);
+    mul_160x160(&out[0U],   &a[0],   &b[0],   tier, ws);
+    mul_160x160(&out[320U], &a[160], &b[160], tier, ws);
 
     poly_xor3(ta, &a[0], &a[160], 160U);
     poly_xor3(tb, &b[0], &b[160], 160U);
     mul_160x160(tp, ta, tb, tier, ws);
-    poly_xor_acc(&out[160U], tp, 320U);
+    for (i = 0U; i < 160U; i++) {
+        uint64_t p0l  = out[i];
+        uint64_t p0h  = out[160U + i];
+        uint64_t p1l  = out[320U + i];
+        uint64_t p1h  = out[480U + i];
+        uint64_t t    = p0h ^ p1l;
+        out[160U + i] = t ^ p0l ^ tp[i];
+        out[320U + i] = t ^ p1h ^ tp[160U + i];
+    }
 }
 
 static OHQC_NOINLINE void poly_mul_mod_288_hw(
@@ -1964,7 +1960,7 @@ static OHQC_NOINLINE void poly_mul_mod_288_hw(
     }
     mul_288x288(prod, ap, bp, tier, &ws);
     ohqc_poly_reduce_cyclic(out, prod, 576U, w_count, n_bits);
-    ohqc_secure_wipe(&ws, sizeof(ws));
+    ohqc_secure_wipe(&ws, offsetof(ohqc_clmul_leaf_ws_t, top) + sizeof(ws.top.l288));
     ohqc_secure_wipe(ap, sizeof(ap));
     ohqc_secure_wipe(bp, sizeof(bp));
     ohqc_secure_wipe(prod, sizeof(prod));
@@ -1982,23 +1978,25 @@ static OHQC_NOINLINE void poly_mul_mod_576_hw(
         a1[i] = (288U + i < w_count) ? a[288U + i] : 0ULL;
         b1[i] = (288U + i < w_count) ? b[288U + i] : 0ULL;
     }
-    memset(prod, 0, sizeof(prod));
 
-    mul_288x288(tp, a0, b0, tier, &ws);
-    poly_xor_acc(&prod[0U],   tp, 576U);
-    poly_xor_acc(&prod[288U], tp, 576U);
-
-    mul_288x288(tp, a1, b1, tier, &ws);
-    poly_xor_acc(&prod[576U], tp, 576U);
-    poly_xor_acc(&prod[288U], tp, 576U);
+    mul_288x288(&prod[0U],   a0, b0, tier, &ws);
+    mul_288x288(&prod[576U], a1, b1, tier, &ws);
 
     poly_xor_acc(a0, a1, 288U);
     poly_xor_acc(b0, b1, 288U);
     mul_288x288(tp, a0, b0, tier, &ws);
-    poly_xor_acc(&prod[288U], tp, 576U);
+    for (i = 0U; i < 288U; i++) {
+        uint64_t p0l   = prod[i];
+        uint64_t p0h   = prod[288U + i];
+        uint64_t p1l   = prod[576U + i];
+        uint64_t p1h   = prod[864U + i];
+        uint64_t t     = p0h ^ p1l;
+        prod[288U + i] = t ^ p0l ^ tp[i];
+        prod[576U + i] = t ^ p1h ^ tp[288U + i];
+    }
 
     ohqc_poly_reduce_cyclic(out, prod, 1152U, w_count, n_bits);
-    ohqc_secure_wipe(&ws, sizeof(ws));
+    ohqc_secure_wipe(&ws, offsetof(ohqc_clmul_leaf_ws_t, top) + sizeof(ws.top.l288));
     ohqc_secure_wipe(a0, sizeof(a0));
     ohqc_secure_wipe(b0, sizeof(b0));
     ohqc_secure_wipe(a1, sizeof(a1));
@@ -2013,7 +2011,6 @@ static OHQC_NOINLINE void poly_mul_mod_960_hw(
     ohqc_clmul_leaf_ws_t ws;
     uint64_t ta[320], tb[320], tp[640], prod[1920];
     size_t i;
-    memset(prod, 0, sizeof(prod));
 
     /* P0 = A0 * B0 */
     for (i = 0U; i < 320U; i++) {
@@ -2021,7 +2018,8 @@ static OHQC_NOINLINE void poly_mul_mod_960_hw(
         tb[i] = (i < w_count) ? b[i] : 0ULL;
     }
     mul_320x320(tp, ta, tb, tier, &ws);
-    poly_xor_acc(&prod[0U],   tp, 640U);
+    memcpy(&prod[0U], tp, 640U * sizeof(uint64_t));
+    memset(&prod[640U], 0, 1280U * sizeof(uint64_t));
     poly_xor_acc(&prod[320U], tp, 640U);
     poly_xor_acc(&prod[640U], tp, 640U);
 
@@ -2092,7 +2090,7 @@ static OHQC_NOINLINE void poly_mul_mod_960_hw(
 void ohqc_dispatch_poly_mul_mod(
     uint64_t *out, const uint64_t *a, const uint64_t *b, size_t w_count, size_t n_bits) {
     ohqc_tier_t tier = ohqc_active_tier();
-    if (tier == OHQC_TIER_PUREC) {
+    if (tier == OHQC_TIER_PUREC || w_count == 0U || w_count > 960U) {
         ohqc_poly_mul_mod_purec(out, a, b, w_count, n_bits);
         return;
     }
@@ -2104,11 +2102,7 @@ void ohqc_dispatch_poly_mul_mod(
         poly_mul_mod_576_hw(out, a, b, w_count, n_bits, tier);
         return;
     }
-    if (w_count <= 960U) {
-        poly_mul_mod_960_hw(out, a, b, w_count, n_bits, tier);
-        return;
-    }
-    ohqc_poly_mul_mod_purec(out, a, b, w_count, n_bits);
+    poly_mul_mod_960_hw(out, a, b, w_count, n_bits, tier);
 }
 
 /* =========================================================================
@@ -2117,21 +2111,12 @@ void ohqc_dispatch_poly_mul_mod(
 
 static void gf256_vec_mul_acc_tier(
     uint8_t *acc, const uint8_t *vec, uint8_t scalar, size_t bytes64_or_96, ohqc_tier_t tier) {
-    if (tier == OHQC_TIER_AVX512) {
-        /* bytes64_or_96 must be a multiple of 64 for GFNI */
-        ohqc_gf256_mul_acc_gfni(acc, vec, (uint32_t)scalar, bytes64_or_96 / 64U);
-        OHQC_MSAN_UNPOISON(acc, bytes64_or_96);
-    } else if (tier == OHQC_TIER_AVX2) {
-        if (has_x86_gfni_vex() != 0) {
-            ohqc_gf256_mul_acc_gfni_avx2(acc, vec, (uint32_t)scalar, bytes64_or_96 / 32U);
-        } else {
-            ohqc_gf256_mul_acc_avx2(acc, vec, (uint32_t)scalar, bytes64_or_96 / 32U, k_gf256_shuf_consts);
-        }
-        OHQC_MSAN_UNPOISON(acc, bytes64_or_96);
+    if (tier == OHQC_TIER_AVX2) {
+        ohqc_gf256_mul_acc_avx2(acc, vec, (uint32_t)scalar, bytes64_or_96 / 32U, k_gf256_shuf_consts);
     } else {
         ohqc_gf256_mul_acc_ssse3(acc, vec, (uint32_t)scalar, bytes64_or_96 / 16U, k_gf256_shuf_consts);
-        OHQC_MSAN_UNPOISON(acc, bytes64_or_96);
     }
+    OHQC_MSAN_UNPOISON(acc, bytes64_or_96);
 }
 
 void ohqc_dispatch_rs_encode(
@@ -2139,7 +2124,7 @@ void ohqc_dispatch_rs_encode(
     ohqc_tier_t tier = ohqc_active_tier();
     size_t red = n1 - k;
     const uint8_t *gen_top64 = NULL;
-    const uint8_t *gen_low64 = NULL;
+    OHQC_ALIGN64 uint8_t cw64[64];
 
     if (tier == OHQC_TIER_PUREC) {
         ohqc_rs_encode_purec(cw_out, msg, n1, k, delta, gen_poly);
@@ -2147,48 +2132,28 @@ void ohqc_dispatch_rs_encode(
     }
     if (delta == 15U && red == 30U) {
         gen_top64 = k_rs_gen_top64_15;
-        gen_low64 = k_rs_gen_low64_15;
     } else if (delta == 16U && red == 32U) {
         gen_top64 = k_rs_gen_top64_16;
-        gen_low64 = k_rs_gen_low64_16;
     } else if (delta == 29U && red == 58U) {
         gen_top64 = k_rs_gen_top64_29;
-        gen_low64 = k_rs_gen_low64_29;
     } else {
         ohqc_rs_encode_purec(cw_out, msg, n1, k, delta, gen_poly);
         return;
     }
 
-    if (tier == OHQC_TIER_AVX512 || (tier == OHQC_TIER_AVX2 && has_x86_gfni_vex() != 0)) {
-        OHQC_ALIGN64 uint8_t cw64[64];
-        if (tier == OHQC_TIER_AVX512) {
-            ohqc_gf256_rs_encode_gfni(cw64, msg, k, gen_top64);
-        } else {
-            ohqc_gf256_rs_encode_gfni_avx2(cw64, msg, k, gen_top64);
-        }
-        OHQC_MSAN_UNPOISON(cw64, 64U);
-        memcpy(cw_out, &cw64[64U - red], red);
-        memcpy(&cw_out[red], msg, k);
-        ohqc_secure_wipe(cw64, sizeof(cw64));
-        return;
+    if (tier == OHQC_TIER_AVX512) {
+        ohqc_gf256_rs_encode_gfni(cw64, msg, k, gen_top64);
+    } else if (tier == OHQC_TIER_AVX2 && has_x86_gfni_vex() != 0) {
+        ohqc_gf256_rs_encode_gfni_avx2(cw64, msg, k, gen_top64);
+    } else if (tier == OHQC_TIER_AVX2) {
+        ohqc_gf256_rs_encode_avx2(cw64, msg, k, gen_top64, k_gf256_shuf_consts);
+    } else {
+        ohqc_gf256_rs_encode_ssse3(cw64, msg, k, gen_top64, k_gf256_shuf_consts);
     }
-
-    {
-        OHQC_ALIGN64 uint8_t cw64[64];
-        size_t i, j;
-        memset(cw64, 0, sizeof(cw64));
-        for (i = 0U; i < k; i++) {
-            uint8_t gate = (uint8_t)(msg[k - 1U - i] ^ cw64[red - 1U]);
-            for (j = red - 1U; j > 0U; j--) {
-                cw64[j] = cw64[j - 1U];
-            }
-            cw64[0] = 0U;
-            gf256_vec_mul_acc_tier(cw64, gen_low64, gate, 64U, tier);
-        }
-        memcpy(cw_out, cw64, red);
-        memcpy(&cw_out[red], msg, k);
-        ohqc_secure_wipe(cw64, sizeof(cw64));
-    }
+    OHQC_MSAN_UNPOISON(cw64, 64U);
+    memcpy(cw_out, &cw64[64U - red], red);
+    memcpy(&cw_out[red], msg, k);
+    ohqc_secure_wipe(cw64, sizeof(cw64));
 }
 
 static inline uint8_t x86_gf256_mul_ct(uint8_t a, uint8_t b) {

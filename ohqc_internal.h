@@ -54,11 +54,16 @@
 #endif
 #elif defined(__GNUC__)
 #define OHQC_ALIGN64 __attribute__((aligned(64)))
-#if __GNUC__ >= 8
+#if __has_attribute(noipa) || (__GNUC__ >= 8)
 #define OHQC_NOINLINE __attribute__((noinline, noipa))
-#define OHQC_NO_STACK_PROTECTOR __attribute__((no_stack_protector))
 #else
 #define OHQC_NOINLINE __attribute__((noinline, noclone))
+#endif
+#if __has_attribute(no_stack_protector)
+#define OHQC_NO_STACK_PROTECTOR __attribute__((no_stack_protector))
+#elif __GNUC__ >= 11
+#define OHQC_NO_STACK_PROTECTOR __attribute__((no_stack_protector))
+#else
 #define OHQC_NO_STACK_PROTECTOR
 #endif
 #if defined(__ELF__)

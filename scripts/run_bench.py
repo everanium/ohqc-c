@@ -4,6 +4,8 @@
 
 """Runs ./ohqc_test --bench across all supported hardware tiers and prints a Markdown summary table."""
 
+from __future__ import annotations
+
 import os
 import platform
 import re

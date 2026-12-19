@@ -449,6 +449,54 @@ static OHQC_NOINLINE OHQC_NOSAN void ohqc_call_and_dump_regs(
  * ========================================================================= */
 
 #if !OHQC_SANITIZER_NO_STACK_PROBE
+#if (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
+static void ohqc_valgrind_make_mem_defined(uintptr_t addr, size_t len) {
+    volatile unsigned long vg_args[6];
+    unsigned long vg_res = 0UL;
+    vg_args[0] = 0x4d430002UL; /* VG_USERREQ__MAKE_MEM_DEFINED */
+    vg_args[1] = (unsigned long)addr;
+    vg_args[2] = (unsigned long)len;
+    vg_args[3] = 0UL;
+    vg_args[4] = 0UL;
+    vg_args[5] = 0UL;
+    __asm__ __volatile__(
+        "rolq $3,  %%rdi ; rolq $13, %%rdi\n\t"
+        "rolq $61, %%rdi ; rolq $51, %%rdi\n\t"
+        "xchgq %%rbx, %%rbx"
+        : "=d"(vg_res)
+        : "a"(&vg_args[0]), "0"(0UL)
+        : "cc", "memory");
+    (void)vg_res;
+}
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(__aarch64__)
+static void ohqc_valgrind_make_mem_defined(uintptr_t addr, size_t len) {
+    volatile uint64_t vg_args[6];
+    uint64_t vg_res = 0ULL;
+    vg_args[0] = 0x4d430002ULL; /* VG_USERREQ__MAKE_MEM_DEFINED */
+    vg_args[1] = (uint64_t)addr;
+    vg_args[2] = (uint64_t)len;
+    vg_args[3] = 0ULL;
+    vg_args[4] = 0ULL;
+    vg_args[5] = 0ULL;
+    __asm__ __volatile__(
+        "mov x3, %1\n\t"
+        "mov x4, %2\n\t"
+        "ror x12, x12, #3  ; ror x12, x12, #13\n\t"
+        "ror x12, x12, #51 ; ror x12, x12, #61\n\t"
+        "orr x10, x10, x10\n\t"
+        "mov %0, x3"
+        : "=r"(vg_res)
+        : "r"((uint64_t)0ULL), "r"(&vg_args[0])
+        : "cc", "memory", "x3", "x4");
+    (void)vg_res;
+}
+#else
+static void ohqc_valgrind_make_mem_defined(uintptr_t addr, size_t len) {
+    (void)addr;
+    (void)len;
+}
+#endif
+
 static OHQC_NOINLINE uintptr_t seed_or_read_stack_window(
     int read_mode, uint64_t out[OHQC_STACK_WORDS]) {
     volatile uint64_t window[OHQC_STACK_WORDS];
@@ -459,27 +507,7 @@ static OHQC_NOINLINE uintptr_t seed_or_read_stack_window(
             window[i] = OHQC_RESIDUE_SENTINEL;
         }
     } else {
-#if (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
-        {
-            /* Mark stack window defined under Valgrind Memcheck before reading. */
-            volatile unsigned long vg_args[6];
-            unsigned long vg_res = 0UL;
-            vg_args[0] = 0x4d430002UL; /* VG_USERREQ__MAKE_MEM_DEFINED */
-            vg_args[1] = (unsigned long)addr;
-            vg_args[2] = (unsigned long)sizeof(window);
-            vg_args[3] = 0UL;
-            vg_args[4] = 0UL;
-            vg_args[5] = 0UL;
-            __asm__ __volatile__(
-                "rolq $3,  %%rdi ; rolq $13, %%rdi\n\t"
-                "rolq $61, %%rdi ; rolq $51, %%rdi\n\t"
-                "xchgq %%rbx, %%rbx"
-                : "=d"(vg_res)
-                : "a"(&vg_args[0]), "0"(0UL)
-                : "cc", "memory");
-            (void)vg_res;
-        }
-#endif
+        ohqc_valgrind_make_mem_defined(addr, sizeof(window));
         for (i = 0U; i < OHQC_STACK_WORDS; i++) {
             out[i] = window[i];
         }
@@ -517,6 +545,7 @@ static OHQC_NOINLINE size_t capture_ohqc_frame_and_reg_residue(
 #endif
     g_ohqc_sink = ohqc_residue_deep(fn, ctx, 0U, simd);
 #if !OHQC_SANITIZER_NO_STACK_PROBE
+    ohqc_valgrind_make_mem_defined((uintptr_t)&simd[0], sizeof(simd));
     a1 = seed_or_read_stack_window(1, dst);
 
     if (a0 != a1) {
@@ -971,6 +1000,10 @@ typedef struct {
 
 static uint8_t g_pk1[OHQC1_PUBLIC_KEY_SIZE];
 static uint8_t g_ct1[OHQC1_CIPHERTEXT_SIZE];
+static uint8_t g_pk3[OHQC3_PUBLIC_KEY_SIZE];
+static uint8_t g_ct3[OHQC3_CIPHERTEXT_SIZE];
+static uint8_t g_pk5[OHQC5_PUBLIC_KEY_SIZE];
+static uint8_t g_ct5[OHQC5_CIPHERTEXT_SIZE];
 static uint8_t g_dk1[32];
 static uint8_t g_ss1[32];
 static uint8_t g_ss2[32];
@@ -980,6 +1013,10 @@ static uint8_t g_mp[32];
 static uint8_t g_m_out[32];
 static ohqc1_pk_t g_epk1;
 static ohqc1_sk_t g_esk1;
+static ohqc3_pk_t g_epk3;
+static ohqc3_sk_t g_esk3;
+static ohqc5_pk_t g_epk5;
+static ohqc5_sk_t g_esk5;
 
 static void cb_public_origami_ops(const void *p) {
     const public_api_ctx_t *ctx = (const public_api_ctx_t *)p;
@@ -1003,7 +1040,7 @@ static void cb_public_origami_ops(const void *p) {
     }
 }
 
-static void cb_public_kem_ops(const void *p) {
+static void cb_public_kem1_ops(const void *p) {
     const public_api_ctx_t *ctx = (const public_api_ctx_t *)p;
 
     (void)ohqc1_keygen_derand(g_pk1, g_dk1, ctx->dk_seed);
@@ -1011,6 +1048,29 @@ static void cb_public_kem_ops(const void *p) {
     (void)ohqc1_sk_expand(&g_esk1, g_dk1);
     (void)ohqc1_encaps_pk_derand(g_ct1, g_ss1, &g_epk1, ctx->coins);
     (void)ohqc1_decaps(g_ss2, g_ct1, &g_esk1);
+    (void)ohqc1_decaps_seed(g_ss2, g_ct1, ctx->dk_seed);
+}
+
+static void cb_public_kem3_ops(const void *p) {
+    const public_api_ctx_t *ctx = (const public_api_ctx_t *)p;
+
+    (void)ohqc3_keygen_derand(g_pk3, g_dk1, ctx->dk_seed);
+    (void)ohqc3_pk_parse(&g_epk3, g_pk3);
+    (void)ohqc3_sk_expand(&g_esk3, g_dk1);
+    (void)ohqc3_encaps_pk_derand(g_ct3, g_ss1, &g_epk3, ctx->coins);
+    (void)ohqc3_decaps(g_ss2, g_ct3, &g_esk3);
+    (void)ohqc3_decaps_seed(g_ss2, g_ct3, ctx->dk_seed);
+}
+
+static void cb_public_kem5_ops(const void *p) {
+    const public_api_ctx_t *ctx = (const public_api_ctx_t *)p;
+
+    (void)ohqc5_keygen_derand(g_pk5, g_dk1, ctx->dk_seed);
+    (void)ohqc5_pk_parse(&g_epk5, g_pk5);
+    (void)ohqc5_sk_expand(&g_esk5, g_dk1);
+    (void)ohqc5_encaps_pk_derand(g_ct5, g_ss1, &g_epk5, ctx->coins);
+    (void)ohqc5_decaps(g_ss2, g_ct5, &g_esk5);
+    (void)ohqc5_decaps_seed(g_ss2, g_ct5, ctx->dk_seed);
 }
 
 static void cb_selftest_op(const void *p) {
@@ -1120,7 +1180,10 @@ static void test_public_api_across_tiers(uint64_t res[OHQC_TOTAL_WORDS]) {
     const char *tiers[8];
     size_t n_tiers = ohqc_available_tiers(tiers, 8U);
     static public_api_ctx_t ctx;
-    static target_list_t targets;
+    static target_list_t targets_origami;
+    static target_list_t targets1;
+    static target_list_t targets3;
+    static target_list_t targets5;
     static target_list_t selftest_targets;
     size_t i, t;
     int op;
@@ -1138,36 +1201,71 @@ static void test_public_api_across_tiers(uint64_t res[OHQC_TOTAL_WORDS]) {
     }
     ctx.origami_op = 0;
 
-    targets_init(&targets);
-    targets_add_bytes(&targets, ctx.dk_seed, sizeof(ctx.dk_seed));
-    targets_add_bytes(&targets, ctx.coins, 16U); /* secret message m inside coins */
-    targets_add_bytes(&targets, ctx.perm_seed, sizeof(ctx.perm_seed));
-    targets_add_bytes(&targets, ctx.derive_seed, sizeof(ctx.derive_seed));
-    targets_add_bytes(&targets, ctx.aont_msg, sizeof(ctx.aont_msg));
+    targets_init(&targets_origami);
+    targets_add_bytes(&targets_origami, ctx.perm_seed, sizeof(ctx.perm_seed));
+    targets_add_bytes(&targets_origami, ctx.derive_seed, sizeof(ctx.derive_seed));
+    targets_add_bytes(&targets_origami, ctx.aont_msg, sizeof(ctx.aont_msg));
 
-    /* Pre-harvest derived outputs, shared secrets (ss), and expanded secret key words. */
+    /* Pre-harvest derived Origami outputs. */
     seed_perm_state_from_bytes(ctx.perm_seed);
     ctx.origami_op = 0;
     cb_public_origami_ops(&ctx);
-    targets_add_bytes(&targets, (const uint8_t *)g_perm_st, sizeof(g_perm_st));
-    targets_add_bytes(&targets, g_dout, sizeof(g_dout));
-    targets_add_bytes(&targets, g_mp, sizeof(g_mp));
+    targets_add_bytes(&targets_origami, (const uint8_t *)g_perm_st, sizeof(g_perm_st));
+    targets_add_bytes(&targets_origami, g_dout, sizeof(g_dout));
+    targets_add_bytes(&targets_origami, g_mp, sizeof(g_mp));
     ohqc_zeroize(g_perm_st, sizeof(g_perm_st));
     ohqc_zeroize(g_dout, sizeof(g_dout));
     ohqc_zeroize(g_mp, sizeof(g_mp));
     ohqc_zeroize(g_m_out, sizeof(g_m_out));
 
+    /* Harvest targets for OHQC-1 */
+    targets_init(&targets1);
+    targets_add_bytes(&targets1, ctx.dk_seed, sizeof(ctx.dk_seed));
+    targets_add_bytes(&targets1, ctx.coins, OHQC1_K);
     (void)ohqc1_keygen_derand(g_pk1, g_dk1, ctx.dk_seed);
     (void)ohqc1_pk_parse(&g_epk1, g_pk1);
     (void)ohqc1_sk_expand(&g_esk1, g_dk1);
     (void)ohqc1_encaps_pk_derand(g_ct1, g_ss1, &g_epk1, ctx.coins);
-    targets_add_bytes(&targets, g_ss1, sizeof(g_ss1));
-    targets_add_bytes(&targets, (const uint8_t *)g_esk1.x, sizeof(g_esk1.x));
-    targets_add_bytes(&targets, (const uint8_t *)g_esk1.y, sizeof(g_esk1.y));
-    targets_add_bytes(&targets, g_esk1.z, sizeof(g_esk1.z));
-    targets_add_bytes(&targets, g_esk1.blind_seed, sizeof(g_esk1.blind_seed));
+    targets_add_bytes(&targets1, g_ss1, sizeof(g_ss1));
+    targets_add_bytes(&targets1, (const uint8_t *)g_esk1.x, sizeof(g_esk1.x));
+    targets_add_bytes(&targets1, (const uint8_t *)g_esk1.y, sizeof(g_esk1.y));
+    targets_add_bytes(&targets1, g_esk1.z, sizeof(g_esk1.z));
+    targets_add_bytes(&targets1, g_esk1.blind_seed, sizeof(g_esk1.blind_seed));
     ohqc1_sk_zeroize(&g_esk1);
     ohqc_zeroize(&g_epk1, sizeof(g_epk1));
+
+    /* Harvest targets for OHQC-3 */
+    targets_init(&targets3);
+    targets_add_bytes(&targets3, ctx.dk_seed, sizeof(ctx.dk_seed));
+    targets_add_bytes(&targets3, ctx.coins, OHQC3_K);
+    (void)ohqc3_keygen_derand(g_pk3, g_dk1, ctx.dk_seed);
+    (void)ohqc3_pk_parse(&g_epk3, g_pk3);
+    (void)ohqc3_sk_expand(&g_esk3, g_dk1);
+    (void)ohqc3_encaps_pk_derand(g_ct3, g_ss1, &g_epk3, ctx.coins);
+    targets_add_bytes(&targets3, g_ss1, sizeof(g_ss1));
+    targets_add_bytes(&targets3, (const uint8_t *)g_esk3.x, sizeof(g_esk3.x));
+    targets_add_bytes(&targets3, (const uint8_t *)g_esk3.y, sizeof(g_esk3.y));
+    targets_add_bytes(&targets3, g_esk3.z, sizeof(g_esk3.z));
+    targets_add_bytes(&targets3, g_esk3.blind_seed, sizeof(g_esk3.blind_seed));
+    ohqc3_sk_zeroize(&g_esk3);
+    ohqc_zeroize(&g_epk3, sizeof(g_epk3));
+
+    /* Harvest targets for OHQC-5 */
+    targets_init(&targets5);
+    targets_add_bytes(&targets5, ctx.dk_seed, sizeof(ctx.dk_seed));
+    targets_add_bytes(&targets5, ctx.coins, OHQC5_K);
+    (void)ohqc5_keygen_derand(g_pk5, g_dk1, ctx.dk_seed);
+    (void)ohqc5_pk_parse(&g_epk5, g_pk5);
+    (void)ohqc5_sk_expand(&g_esk5, g_dk1);
+    (void)ohqc5_encaps_pk_derand(g_ct5, g_ss1, &g_epk5, ctx.coins);
+    targets_add_bytes(&targets5, g_ss1, sizeof(g_ss1));
+    targets_add_bytes(&targets5, (const uint8_t *)g_esk5.x, sizeof(g_esk5.x));
+    targets_add_bytes(&targets5, (const uint8_t *)g_esk5.y, sizeof(g_esk5.y));
+    targets_add_bytes(&targets5, g_esk5.z, sizeof(g_esk5.z));
+    targets_add_bytes(&targets5, g_esk5.blind_seed, sizeof(g_esk5.blind_seed));
+    ohqc5_sk_zeroize(&g_esk5);
+    ohqc_zeroize(&g_epk5, sizeof(g_epk5));
+
     ohqc_zeroize(g_dk1, sizeof(g_dk1));
     ohqc_zeroize(g_ss1, sizeof(g_ss1));
     ohqc_zeroize(g_ss2, sizeof(g_ss2));
@@ -1195,7 +1293,7 @@ static void test_public_api_across_tiers(uint64_t res[OHQC_TOTAL_WORDS]) {
                 ohqc_zeroize(g_mp, sizeof(g_mp));
                 ohqc_zeroize(g_m_out, sizeof(g_m_out));
             }
-            assert_no_leak(tiers[t], origami_labels[op], written, res, &targets);
+            assert_no_leak(tiers[t], origami_labels[op], written, res, &targets_origami);
         }
 
         seed_perm_state_from_bytes(ctx.perm_seed);
@@ -1205,19 +1303,35 @@ static void test_public_api_across_tiers(uint64_t res[OHQC_TOTAL_WORDS]) {
         ohqc_zeroize(g_dout, sizeof(g_dout));
         ohqc_zeroize(g_mp, sizeof(g_mp));
         ohqc_zeroize(g_m_out, sizeof(g_m_out));
-        assert_no_leak(tiers[t], origami_labels[0], written, res, &targets);
+        assert_no_leak(tiers[t], origami_labels[0], written, res, &targets_origami);
 
-        written = capture_ohqc_frame_and_reg_residue(cb_public_kem_ops, &ctx, res);
+        written = capture_ohqc_frame_and_reg_residue(cb_public_kem1_ops, &ctx, res);
         ohqc1_sk_zeroize(&g_esk1);
         ohqc_zeroize(&g_epk1, sizeof(g_epk1));
         ohqc_zeroize(g_dk1, sizeof(g_dk1));
         ohqc_zeroize(g_ss1, sizeof(g_ss1));
         ohqc_zeroize(g_ss2, sizeof(g_ss2));
-        assert_no_leak(tiers[t], "public_kem_ops", written, res, &targets);
+        assert_no_leak(tiers[t], "public_ohqc1_ops", written, res, &targets1);
+
+        written = capture_ohqc_frame_and_reg_residue(cb_public_kem3_ops, &ctx, res);
+        ohqc3_sk_zeroize(&g_esk3);
+        ohqc_zeroize(&g_epk3, sizeof(g_epk3));
+        ohqc_zeroize(g_dk1, sizeof(g_dk1));
+        ohqc_zeroize(g_ss1, sizeof(g_ss1));
+        ohqc_zeroize(g_ss2, sizeof(g_ss2));
+        assert_no_leak(tiers[t], "public_ohqc3_ops", written, res, &targets3);
+
+        written = capture_ohqc_frame_and_reg_residue(cb_public_kem5_ops, &ctx, res);
+        ohqc5_sk_zeroize(&g_esk5);
+        ohqc_zeroize(&g_epk5, sizeof(g_epk5));
+        ohqc_zeroize(g_dk1, sizeof(g_dk1));
+        ohqc_zeroize(g_ss1, sizeof(g_ss1));
+        ohqc_zeroize(g_ss2, sizeof(g_ss2));
+        assert_no_leak(tiers[t], "public_ohqc5_ops", written, res, &targets5);
 
         written = capture_ohqc_frame_and_reg_residue(cb_selftest_op, NULL, res);
         assert_no_leak(tiers[t], "ohqc_selftest", written, res, &selftest_targets);
-        printf("tier %-8s public API & selftest zeroization ... OK\n", tiers[t]);
+        printf("tier %-8s public API (Origami + OHQC-1/3/5) & selftest zeroization ... OK\n", tiers[t]);
     }
 }
 

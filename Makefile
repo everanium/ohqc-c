@@ -57,7 +57,7 @@ libohqc.a: $(LIB_OBJS)
 libohqc.so: $(LIB_OBJS)
 	$(CC) $(CFLAGS) -shared $(SO_LDFLAGS) $(LDFLAGS) -o $@ $(LIB_OBJS) $(OS_LIBS)
 
-ohqc_test.o: ohqc_test.c ohqc.h ohqc_internal.h
+ohqc_test.o: ohqc_test.c ohqc.h ohqc_internal.h $(SUPERCOP_SRCS) $(PQCLEAN_SRCS)
 	$(CC) $(CFLAGS) -pthread -c $< -o $@
 
 ohqc_test: ohqc_test.o libohqc.a
@@ -72,17 +72,19 @@ ohqc_zeroize_test: ohqc_zeroize_test.o libohqc.a
 test-supercop:
 	@for src in $(SUPERCOP_SRCS); do \
 		$(CC) $(CFLAGS) -c $$src -o /dev/null || exit 1; \
+		$(CC) $(CFLAGS) -DSUPERCOP_HAS_RANDOMBYTES -c $$src -o /dev/null || exit 1; \
 	done
 
 test-pqclean:
 	@for src in $(PQCLEAN_SRCS); do \
 		$(CC) $(CFLAGS) -c $$src -o /dev/null || exit 1; \
+		$(CC) $(CFLAGS) -DPQCLEAN_HAS_RANDOMBYTES -c $$src -o /dev/null || exit 1; \
 	done
 
 test: libohqc.so ohqc_test ohqc_zeroize_test test-supercop test-pqclean
 	./ohqc_test
 	./ohqc_zeroize_test
-	@if [ -f scripts/audit_asm_epilogues.py ]; then python3 scripts/audit_asm_epilogues.py; fi
+	@if [ -f scripts/audit_asm_epilogues.py ]; then CC="$(CC)" python3 scripts/audit_asm_epilogues.py; fi
 	@if command -v readelf >/dev/null 2>&1 && [ -f libohqc.so ]; then \
 		readelf -lW libohqc.so | grep -q "GNU_STACK" && ! readelf -lW libohqc.so | grep "GNU_STACK" | grep -q "RWE" || { echo "FAIL: executable stack in libohqc.so"; exit 1; }; \
 		if [ "$$(uname -s)" = "Linux" ]; then \
@@ -110,7 +112,7 @@ bench: ohqc_test
 cross-kat:
 	python3 scripts/verify_cross_kat.py
 
-LINT_SRCS := $(LIB_C_SRCS) ohqc_test.c ohqc_zeroize_test.c
+LINT_SRCS := $(LIB_C_SRCS) ohqc_test.c ohqc_zeroize_test.c $(SUPERCOP_SRCS) $(PQCLEAN_SRCS)
 TIDY_CHECKS := -*,bugprone-*,cert-*,clang-analyzer-*,misc-*,performance-*,portability-*,security-*,-misc-include-cleaner,-bugprone-easily-swappable-parameters,-cert-msc32-c,-cert-msc51-cpp,-portability-no-assembler
 
 lint static-check:

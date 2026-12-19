@@ -7,15 +7,19 @@ Microsoft MASM/ARMASM64 (msvc/ohqc_amd64.asm, msvc/ohqc_arm64.asm),
 and compiled ELF/COFF object files (.o / .obj).
 
 Verifies:
-1. Complete function inventory across all 34 x86-64 and 8 ARM64 assembly kernels.
+1. Complete function inventory across all 30 x86-64 and 10 ARM64 assembly kernels.
 2. Epilogue register zeroization (100% of touched vector, opmask, and volatile GPRs wiped before RET).
 3. Zero legacy-SSE instructions inside VEX/EVEX functions (no AVX-SSE transition penalties).
-4. Windows x64 (_WIN64) ABI compliance (XMM6..XMM15, RSI, RDI save/restore + stack slot wipe,
+4. Zero 0x62 EVEX instruction bytes in any non-AVX-512 kernel (avx2, sse41, ssse3, pclmul, gpr_amd64).
+5. Windows x64 (_WIN64) ABI compliance (XMM6..XMM15, RSI, RDI save/restore + stack slot wipe,
    16-byte RSP alignment, R12..R15/RBX/RBP untouched, vzeroupper right before ret).
-5. ARM64 AAPCS64 ABI compliance (zero stack frame, v8..v15 and x18..x30 untouched, zero FMOV ping-pong).
-6. Disassembly (objdump -d), CET/BTI ELF notes, and llvm-ml MASM x64 COFF assembly verification.
+6. ARM64 AAPCS64 ABI compliance (zero stack frame, v8..v15 and x18..x30 untouched, zero FMOV ping-pong).
+7. Disassembly (objdump -d), CET/BTI ELF notes, and llvm-ml MASM x64 COFF assembly verification.
 """
 
+from __future__ import annotations
+
+import os
 import platform
 import re
 import shutil
@@ -45,16 +49,12 @@ EXPECTED_X86_KERNELS = [
     "ohqc_scatter_support_sse41",
     "ohqc_gf256_rs_encode_gfni",
     "ohqc_rs_decode_ct_gfni",
-    "ohqc_gf256_mul_acc_gfni",
-    "ohqc_gf256_horner64_gfni",
-    "ohqc_gf256_inv_gfni",
-    "ohqc_gf256_mul_acc_gfni_avx2",
-    "ohqc_gf256_horner32_gfni_avx2",
-    "ohqc_gf256_inv_gfni_avx2",
-    "ohqc_gf256_rs_encode_gfni_avx2",
-    "ohqc_rs_decode_ct_gfni_avx2",
+    "ohqc_gf256_rs_encode_avx2",
+    "ohqc_gf256_rs_encode_ssse3",
     "ohqc_gf256_mul_acc_avx2",
     "ohqc_gf256_mul_acc_ssse3",
+    "ohqc_gf256_rs_encode_gfni_avx2",
+    "ohqc_rs_decode_ct_gfni_avx2",
     "ohqc_fht128_decode_avx512",
     "ohqc_fht128_decode_avx2",
     "ohqc_fht128_decode_sse41",
@@ -63,6 +63,18 @@ EXPECTED_X86_KERNELS = [
     "ohqc_keccak_f1600_gpr_amd64",
 ]
 
+X86_AVX512_EVEX_KERNELS = {
+    "ohqc_clmul_batch8x8_avx512",
+    "ohqc_origami_permute512_avx512",
+    "ohqc_origami_absorb_avx512",
+    "ohqc_origami_counter_xor8x_avx512",
+    "ohqc_scatter_support_avx512",
+    "ohqc_gf256_rs_encode_gfni",
+    "ohqc_rs_decode_ct_gfni",
+    "ohqc_fht128_decode_avx512",
+    "ohqc_keccak_f1600_avx512",
+}
+
 X86_RETVAL_KERNELS = {
     "ohqc_rs_decode_ct_gfni",
     "ohqc_rs_decode_ct_gfni_avx2",
@@ -70,11 +82,13 @@ X86_RETVAL_KERNELS = {
 
 EXPECTED_ARM64_KERNELS = [
     "ohqc_clmul_batch2x2_arm64",
+    "ohqc_poly_xor_arm64",
     "ohqc_origami_permute512_arm64",
     "ohqc_origami_absorb_arm64",
     "ohqc_origami_counter_xor_arm64",
     "ohqc_scatter_support_arm64",
     "ohqc_gf256_mul_acc_neon",
+    "ohqc_gf256_rs_encode_neon",
     "ohqc_fht128_decode_arm64",
     "ohqc_keccak_f1600_arm64",
 ]
@@ -109,6 +123,46 @@ def strip_c_comments(text: str) -> str:
     for line in text.splitlines():
         if "//" in line:
             line = line.split("//", 1)[0]
+        out.append(line)
+    return "\n".join(out)
+
+
+def expand_gas_macros(text: str) -> str:
+    macros: dict[str, tuple[list[str], list[str]]] = {}
+
+    def _collect(m: re.Match[str]) -> str:
+        name = m.group(1)
+        raw_params = m.group(2).strip()
+        params = [p.strip() for p in re.split(r"[\s,]+", raw_params) if p.strip()]
+        body_lines = [ln for ln in m.group(3).splitlines() if ln.strip()]
+        macros[name] = (params, body_lines)
+        return ""
+
+    stripped = re.sub(
+        r"^\s*\.macro\s+(\w+)\s*([^\n]*)\n(.*?)^\s*\.endm\b",
+        _collect,
+        text,
+        flags=re.M | re.S,
+    )
+    if not macros:
+        return stripped
+    out: list[str] = []
+    for line in stripped.splitlines():
+        s = line.strip()
+        if s and not s.startswith(("#", ".")) and not s.endswith(":"):
+            parts = s.split(None, 1)
+            if parts[0] in macros:
+                params, body_lines = macros[parts[0]]
+                args = [a.strip() for a in parts[1].split(",")] if len(parts) > 1 else []
+                assert len(args) == len(params), (
+                    f"Macro {parts[0]} expected {len(params)} args, got {len(args)}: {s}"
+                )
+                for bline in body_lines:
+                    expanded = bline
+                    for p_name, a_val in zip(params, args):
+                        expanded = re.sub(rf"\\{re.escape(p_name)}\b", a_val, expanded)
+                    out.append(expanded)
+                continue
         out.append(line)
     return "\n".join(out)
 
@@ -167,10 +221,33 @@ def check_no_legacy_sse_in_vex(fn: str, lines: list[str]) -> None:
         )
 
 
+def check_no_evex_in_non_avx512_disasm(label: str, raw_disasm: str) -> None:
+    expected_set = set(EXPECTED_X86_KERNELS)
+    cur_parent_fn = ""
+    for blk in re.split(r"(?=^[0-9a-f]+ <\w+>:\n)", raw_disasm, flags=re.M):
+        m_hdr = re.match(r"^[0-9a-f]+ <(\w+)>:\n(.*)", blk, flags=re.S)
+        if not m_hdr:
+            continue
+        fn, body = m_hdr.group(1), m_hdr.group(2)
+        if fn in expected_set:
+            cur_parent_fn = fn
+        owner_fn = cur_parent_fn or fn
+        if owner_fn in X86_AVX512_EVEX_KERNELS:
+            continue
+        for ln in body.splitlines():
+            m_insn = re.match(r"^\s*[0-9a-f]+:\s+((?:[0-9a-f]{2}\s)+)\s*(.*)$", ln)
+            if not m_insn:
+                continue
+            first_byte = m_insn.group(1).strip().split()[0].lower()
+            assert first_byte != "62", (
+                f"{label}:{owner_fn} ({fn}) emitted forbidden 0x62 EVEX instruction: {ln.strip()}"
+            )
+
+
 def audit_c_amd64_S_and_masm() -> int:
     s_name = "ohqc_amd64.S"
     masm_name = "ohqc_amd64.asm"
-    s_text = strip_c_comments((C_DIR / s_name).read_text(encoding="utf-8"))
+    s_text = expand_gas_macros(strip_c_comments((C_DIR / s_name).read_text(encoding="utf-8")))
     masm_text = (C_DIR / "msvc" / masm_name).read_text(encoding="utf-8")
 
     s_blocks = re.findall(r"OHQC_FUNC_START\((\w+)\)(.*?)OHQC_FUNC_END\(\1\)", s_text, flags=re.S)
@@ -209,6 +286,11 @@ def audit_c_amd64_S_and_masm() -> int:
         for forbidden in ("rbx", "rbp", "r12", "r13", "r14", "r15"):
             assert not re.search(rf"\b{forbidden}\b", s_body), f"{s_name}:{fn} touches callee-saved %{forbidden}"
             assert not re.search(rf"\b{forbidden}\b", m_body), f"{masm_name}:{fn} touches callee-saved {forbidden}"
+
+        if fn not in X86_AVX512_EVEX_KERNELS:
+            assert not re.search(r"\b(?:vpxord|vpxorq|vpandd|vpandq|vpord|vporq|vpternlog)\b|%zmm|%k[0-7]", s_body), (
+                f"{s_name}:{fn} uses EVEX-only mnemonic or register in non-AVX-512 kernel"
+            )
 
         touched_xmm_win = sorted(set(int(x) for x in re.findall(r"\b[xyz]mm(\d+)\b", m_body) if 6 <= int(x) <= 15))
         touched_gpr_win = [g for g in ("rsi", "rdi") if re.search(rf"\b{g}\b", m_body)]
@@ -269,6 +351,14 @@ def audit_c_amd64_S_and_masm() -> int:
             assert not unzero_v and not extra_v, (
                 f"{s_name}:{fn} [{abi_label}] vector parity mismatch: unzero_v={unzero_v}, extra_v={extra_v}"
             )
+
+            # Verify vector zeroing strictly precedes vzeroupper in SysV and _WIN64 epilogues
+            if "vzeroupper" in epi_txt:
+                vzu_pos = epi_txt.index("vzeroupper")
+                after_vzu = epi_txt[vzu_pos:]
+                assert not re.search(r"\b(?:pxor|vpxor|vpxord|vpxorq|kxorw)\b", after_vzu), (
+                    f"{s_name}:{fn} [{abi_label}] vector/opmask zeroing appears after vzeroupper"
+                )
 
             all_k = set(int(k) for k in re.findall(r"%k([1-7])\b", core_txt))
             zeroed_k = set(
@@ -346,7 +436,7 @@ def audit_c_amd64_S_and_masm() -> int:
 
 
 def audit_c_arm64_S_and_armasm() -> int:
-    s_text = strip_c_comments((C_DIR / "ohqc_arm64.S").read_text(encoding="utf-8"))
+    s_text = expand_gas_macros(strip_c_comments((C_DIR / "ohqc_arm64.S").read_text(encoding="utf-8")))
     m_text = (C_DIR / "msvc" / "ohqc_arm64.asm").read_text(encoding="utf-8")
 
     s_blocks = re.findall(r"OHQC_FUNC_START\((\w+)\)(.*?)OHQC_FUNC_END\(\1\)", s_text, flags=re.S)
@@ -412,6 +502,24 @@ def audit_c_arm64_S_and_armasm() -> int:
     return total
 
 
+def _find_host_cc() -> str | None:
+    env_cc = os.environ.get("CC", "").strip()
+    if env_cc:
+        tok = env_cc.split()[0]
+        found = shutil.which(tok)
+        if found:
+            return found
+    for cand in (
+        "gcc", "cc", "clang",
+        "gcc-14", "gcc-13", "gcc-12", "gcc-11", "gcc-10", "gcc-9", "gcc-8",
+        "clang-18", "clang-16", "clang-14", "clang-12", "clang-10", "clang-8",
+    ):
+        found = shutil.which(cand)
+        if found:
+            return found
+    return None
+
+
 def audit_objdump() -> None:
     if not sys.platform.startswith("linux") or not shutil.which("objdump") or not shutil.which("readelf"):
         print("SKIP [objdump -d]: Non-Linux host or missing ELF objdump/readelf.")
@@ -422,9 +530,10 @@ def audit_objdump() -> None:
     arm_fn_count = 0
     msvc_coff_ok = False
     mach = platform.machine().lower()
-    x86_cc = "gcc" if mach in ("x86_64", "amd64") else shutil.which("x86_64-linux-gnu-gcc")
+    host_cc = _find_host_cc()
+    x86_cc = host_cc if mach in ("x86_64", "amd64") else shutil.which("x86_64-linux-gnu-gcc")
     x86_objdump = "objdump" if mach in ("x86_64", "amd64") else shutil.which("x86_64-linux-gnu-objdump")
-    arm_cc = "gcc" if mach in ("aarch64", "arm64") else shutil.which("aarch64-linux-gnu-gcc")
+    arm_cc = host_cc if mach in ("aarch64", "arm64") else shutil.which("aarch64-linux-gnu-gcc")
     arm_objdump = "objdump" if mach in ("aarch64", "arm64") else shutil.which("aarch64-linux-gnu-objdump")
     llvm_ml = shutil.which("llvm-ml")
 
@@ -436,6 +545,11 @@ def audit_objdump() -> None:
                 obj_win64 = tmp / f"{src}.win64.o"
                 subprocess.run([x86_cc, "-I", str(C_DIR), "-c", str(C_DIR / src), "-o", str(obj_sysv)], check=True)
                 subprocess.run([x86_cc, "-I", str(C_DIR), "-D_WIN64", "-c", str(C_DIR / src), "-o", str(obj_win64)], check=True)
+
+                raw_sysv = subprocess.check_output([x86_objdump, "-d", str(obj_sysv)], text=True)
+                check_no_evex_in_non_avx512_disasm(f"{src} (SysV)", raw_sysv)
+                raw_win64 = subprocess.check_output([x86_objdump, "-d", str(obj_win64)], text=True)
+                check_no_evex_in_non_avx512_disasm(f"{src} (_WIN64)", raw_win64)
 
                 out_sysv = subprocess.check_output([x86_objdump, "-d", "--no-show-raw-insn", str(obj_sysv)], text=True)
                 for blk in re.split(r"(?=^[0-9a-f]+ <\w+>:\n)", out_sysv, flags=re.M):
@@ -484,6 +598,8 @@ def audit_objdump() -> None:
                 check=True,
                 stdout=subprocess.DEVNULL,
             )
+            raw_coff = subprocess.check_output(["objdump", "-d", str(msvc_obj)], text=True)
+            check_no_evex_in_non_avx512_disasm("msvc/ohqc_amd64.obj", raw_coff)
             relocs = subprocess.check_output(["objdump", "-r", str(msvc_obj)], text=True)
             assert "IMAGE_REL_AMD64_ADDR32" not in relocs, (
                 f"ohqc_amd64.obj contains non-RIP-relative ADDR32 relocation:\n{relocs}"
@@ -516,7 +632,7 @@ def audit_objdump() -> None:
     coff_msg = ", plus llvm-ml Win64 COFF assembly OK" if msvc_coff_ok else ""
     print(
         f"OK [objdump -d]: Verified {x86_sysv_count} SysV x86_64, {x86_win64_count} _WIN64 x86_64, "
-        f"and {arm_fn_count} aarch64 compiled object functions{coff_msg}. Zero secret stack spills."
+        f"and {arm_fn_count} aarch64 compiled object functions{coff_msg}. Zero 0x62 EVEX in non-AVX512, zero secret stack spills."
     )
 
 

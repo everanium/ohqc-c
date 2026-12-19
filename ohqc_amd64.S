@@ -54,7 +54,7 @@ OHQC_FUNC_START(ohqc_clmul_batch8x8_avx512)
     movq %r9, %r11
     movq %rax, %r9
 #endif
-    vpxord %zmm16, %zmm16, %zmm16
+    vpxord %zmm30, %zmm30, %zmm30
     testq %r11, %r11
     jz .Lclmul8_done
 .Lclmul8_loop:
@@ -62,83 +62,84 @@ OHQC_FUNC_START(ohqc_clmul_batch8x8_avx512)
     vmovdqu64 0(%r9), %zmm1
     vpclmulqdq $0x00, %zmm1, %zmm0, %zmm2
     vpclmulqdq $0x11, %zmm1, %zmm0, %zmm3
-    vpclmulqdq $0x01, %zmm1, %zmm0, %zmm4
-    vpclmulqdq $0x10, %zmm1, %zmm0, %zmm5
-    vpxorq %zmm5, %zmm4, %zmm4
+    vpsrldq $8, %zmm0, %zmm4
+    vpxorq %zmm0, %zmm4, %zmm4
+    vpsrldq $8, %zmm1, %zmm5
+    vpxorq %zmm1, %zmm5, %zmm5
+    vpclmulqdq $0x00, %zmm5, %zmm4, %zmm4
+    vpternlogq $0x96, %zmm2, %zmm3, %zmm4
     vpslldq $8, %zmm4, %zmm5
-    vpxorq %zmm5, %zmm2, %zmm17
-    vpsrldq $8, %zmm4, %zmm4
-    vpxorq %zmm4, %zmm3, %zmm18
-    vshufi64x2 $0x44, %zmm18, %zmm17, %zmm2
-    vshufi64x2 $0xD8, %zmm2, %zmm2, %zmm19
-    vshufi64x2 $0xEE, %zmm18, %zmm17, %zmm3
-    vshufi64x2 $0xD8, %zmm3, %zmm3, %zmm20
-    vshufi64x2 $0xB1, %zmm1, %zmm1, %zmm21
-    vpclmulqdq $0x00, %zmm21, %zmm0, %zmm2
-    vpclmulqdq $0x11, %zmm21, %zmm0, %zmm3
-    vpclmulqdq $0x01, %zmm21, %zmm0, %zmm4
-    vpclmulqdq $0x10, %zmm21, %zmm0, %zmm5
-    vpxorq %zmm5, %zmm4, %zmm4
+    vpxorq %zmm5, %zmm2, %zmm2
+    vpsrldq $8, %zmm4, %zmm5
+    vpxorq %zmm5, %zmm3, %zmm3
+    vshufi64x2 $0x44, %zmm3, %zmm2, %zmm16
+    vshufi64x2 $0xD8, %zmm16, %zmm16, %zmm16
+    vshufi64x2 $0xEE, %zmm3, %zmm2, %zmm17
+    vshufi64x2 $0xD8, %zmm17, %zmm17, %zmm17
+    vshufi64x2 $0xB1, %zmm0, %zmm0, %zmm18
+    vpxorq %zmm0, %zmm18, %zmm18
+    vshufi64x2 $0x4E, %zmm0, %zmm0, %zmm19
+    vpxorq %zmm0, %zmm19, %zmm19
+    vshufi64x2 $0x48, %zmm19, %zmm18, %zmm18
+    vshufi64x2 $0xB1, %zmm1, %zmm1, %zmm19
+    vpxorq %zmm1, %zmm19, %zmm19
+    vshufi64x2 $0x4E, %zmm1, %zmm1, %zmm20
+    vpxorq %zmm1, %zmm20, %zmm20
+    vshufi64x2 $0x48, %zmm20, %zmm19, %zmm19
+    vextracti32x4 $1, %zmm18, %xmm0
+    vpxorq %xmm18, %xmm0, %xmm0
+    vextracti32x4 $1, %zmm19, %xmm1
+    vpxorq %xmm19, %xmm1, %xmm1
+    vpclmulqdq $0x00, %zmm19, %zmm18, %zmm20
+    vpclmulqdq $0x11, %zmm19, %zmm18, %zmm21
+    vpsrldq $8, %zmm18, %zmm4
+    vpxorq %zmm18, %zmm4, %zmm4
+    vpsrldq $8, %zmm19, %zmm5
+    vpxorq %zmm19, %zmm5, %zmm5
+    vpclmulqdq $0x00, %zmm5, %zmm4, %zmm4
+    vpternlogq $0x96, %zmm20, %zmm21, %zmm4
     vpslldq $8, %zmm4, %zmm5
-    vpxorq %zmm5, %zmm2, %zmm17
-    vpsrldq $8, %zmm4, %zmm4
-    vpxorq %zmm4, %zmm3, %zmm18
-    vshufi64x2 $0xB1, %zmm17, %zmm17, %zmm2
-    vpxorq %zmm2, %zmm17, %zmm17
-    vshufi64x2 $0xB1, %zmm18, %zmm18, %zmm3
-    vpxorq %zmm3, %zmm18, %zmm18
-    vshufi64x2 $0x00, %zmm17, %zmm16, %zmm2
-    vshufi64x2 $0x00, %zmm16, %zmm18, %zmm3
-    vshufi64x2 $0xC8, %zmm3, %zmm2, %zmm2
-    vpxorq %zmm2, %zmm19, %zmm19
-    vshufi64x2 $0xAA, %zmm17, %zmm16, %zmm4
-    vshufi64x2 $0xAA, %zmm16, %zmm18, %zmm5
-    vshufi64x2 $0xC8, %zmm5, %zmm4, %zmm4
-    vpxorq %zmm4, %zmm20, %zmm20
-    vshufi64x2 $0x4E, %zmm1, %zmm1, %zmm21
-    vpclmulqdq $0x00, %zmm21, %zmm0, %zmm2
-    vpclmulqdq $0x11, %zmm21, %zmm0, %zmm3
-    vpclmulqdq $0x01, %zmm21, %zmm0, %zmm4
-    vpclmulqdq $0x10, %zmm21, %zmm0, %zmm5
-    vpxorq %zmm5, %zmm4, %zmm4
-    vpslldq $8, %zmm4, %zmm5
-    vpxorq %zmm5, %zmm2, %zmm17
-    vpsrldq $8, %zmm4, %zmm4
-    vpxorq %zmm4, %zmm3, %zmm18
-    vshufi64x2 $0x4E, %zmm17, %zmm17, %zmm2
-    vpxorq %zmm2, %zmm17, %zmm17
-    vshufi64x2 $0x4E, %zmm18, %zmm18, %zmm3
-    vpxorq %zmm3, %zmm18, %zmm18
-    vshufi64x2 $0x00, %zmm18, %zmm17, %zmm22
-    vshufi64x2 $0x80, %zmm22, %zmm16, %zmm22
-    vshufi64x2 $0x55, %zmm18, %zmm17, %zmm23
-    vshufi64x2 $0x08, %zmm16, %zmm23, %zmm23
-    vshufi64x2 $0x1B, %zmm1, %zmm1, %zmm21
-    vpclmulqdq $0x00, %zmm21, %zmm0, %zmm2
-    vpclmulqdq $0x11, %zmm21, %zmm0, %zmm3
-    vpclmulqdq $0x01, %zmm21, %zmm0, %zmm4
-    vpclmulqdq $0x10, %zmm21, %zmm0, %zmm5
-    vpxorq %zmm5, %zmm4, %zmm4
-    vpslldq $8, %zmm4, %zmm5
-    vpxorq %zmm5, %zmm2, %zmm17
-    vpsrldq $8, %zmm4, %zmm4
-    vpxorq %zmm4, %zmm3, %zmm18
-    vshufi64x2 $0x4E, %zmm17, %zmm17, %zmm4
-    vpxorq %zmm4, %zmm17, %zmm17
-    vshufi64x2 $0xB1, %zmm17, %zmm17, %zmm4
-    vpxorq %zmm4, %zmm17, %zmm17
-    vshufi64x2 $0x4E, %zmm18, %zmm18, %zmm5
-    vpxorq %zmm5, %zmm18, %zmm18
-    vshufi64x2 $0xB1, %zmm18, %zmm18, %zmm5
-    vpxorq %zmm5, %zmm18, %zmm18
-    vshufi64x2 $0x00, %zmm17, %zmm16, %zmm4
-    vshufi64x2 $0x80, %zmm4, %zmm16, %zmm4
-    vpternlogq $0x96, %zmm22, %zmm4, %zmm19
-    vshufi64x2 $0x00, %zmm16, %zmm18, %zmm5
-    vshufi64x2 $0x08, %zmm16, %zmm5, %zmm5
-    vpternlogq $0x96, %zmm23, %zmm5, %zmm20
-    vmovdqu64 %zmm19, 0(%r10)
-    vmovdqu64 %zmm20, 64(%r10)
+    vpxorq %zmm5, %zmm20, %zmm20
+    vpsrldq $8, %zmm4, %zmm5
+    vpxorq %zmm5, %zmm21, %zmm21
+    vpclmulqdq $0x00, %xmm1, %xmm0, %xmm2
+    vpclmulqdq $0x11, %xmm1, %xmm0, %xmm3
+    vpsrldq $8, %xmm0, %xmm4
+    vpxor %xmm0, %xmm4, %xmm4
+    vpsrldq $8, %xmm1, %xmm5
+    vpxor %xmm1, %xmm5, %xmm5
+    vpclmulqdq $0x00, %xmm5, %xmm4, %xmm4
+    vpternlogq $0x96, %xmm2, %xmm3, %xmm4
+    vpslldq $8, %xmm4, %xmm5
+    vpxor %xmm5, %xmm2, %xmm2
+    vpsrldq $8, %xmm4, %xmm5
+    vpxor %xmm5, %xmm3, %xmm3
+    vshufi64x2 $0xEE, %zmm21, %zmm20, %zmm22
+    vshufi64x2 $0xD8, %zmm22, %zmm22, %zmm22
+    vextracti64x4 $1, %zmm16, %ymm23
+    vinserti32x4 $1, %xmm21, %ymm20, %ymm24
+    vpternlogq $0x96, %ymm16, %ymm23, %ymm24
+    valignq $6, %zmm30, %zmm24, %zmm25
+    vpxorq %zmm25, %zmm16, %zmm16
+    vextracti64x4 $1, %zmm17, %ymm23
+    vextracti32x4 $1, %zmm20, %xmm24
+    vextracti32x4 $1, %zmm21, %xmm25
+    vinserti32x4 $1, %xmm25, %ymm24, %ymm24
+    vpternlogq $0x96, %ymm17, %ymm23, %ymm24
+    valignq $6, %zmm30, %zmm24, %zmm25
+    vpxorq %zmm25, %zmm17, %zmm17
+    vextracti64x4 $1, %zmm22, %ymm23
+    vinserti32x4 $1, %xmm3, %ymm2, %ymm24
+    vpternlogq $0x96, %ymm22, %ymm23, %ymm24
+    valignq $6, %zmm30, %zmm24, %zmm25
+    vpxorq %zmm25, %zmm22, %zmm22
+    vpternlogq $0x96, %zmm16, %zmm17, %zmm22
+    valignq $4, %zmm30, %zmm22, %zmm23
+    valignq $4, %zmm22, %zmm30, %zmm24
+    vpxorq %zmm23, %zmm16, %zmm16
+    vpxorq %zmm24, %zmm17, %zmm17
+    vmovdqu64 %zmm16, 0(%r10)
+    vmovdqu64 %zmm17, 64(%r10)
     addq $64, %r8
     addq $64, %r9
     addq $128, %r10
@@ -159,6 +160,9 @@ OHQC_FUNC_START(ohqc_clmul_batch8x8_avx512)
     vpxord %zmm21, %zmm21, %zmm21
     vpxord %zmm22, %zmm22, %zmm22
     vpxord %zmm23, %zmm23, %zmm23
+    vpxord %zmm24, %zmm24, %zmm24
+    vpxord %zmm25, %zmm25, %zmm25
+    vpxord %zmm30, %zmm30, %zmm30
 #if !defined(_WIN64)
     xorq %rdi, %rdi
     xorq %rsi, %rsi
@@ -3734,140 +3738,366 @@ OHQC_FUNC_START(ohqc_rs_decode_ct_gfni)
     ret
 OHQC_FUNC_END(ohqc_rs_decode_ct_gfni)
 
-OHQC_FUNC_START(ohqc_gf256_mul_acc_gfni)
+OHQC_FUNC_START(ohqc_gf256_rs_encode_avx2)
 #if !defined(_WIN64)
     movq %rdi, %r10
-    movq %rsi, %r8
-    movl %edx, %eax
-    movq %rcx, %r11
-#else
-    movq %rcx, %r10
-    movl %r8d, %eax
-    movq %rdx, %r8
-    movq %r9, %r11
-#endif
-    vpbroadcastb %eax, %zmm1
-    testq %r11, %r11
-    jz .Lgfni_mulacc_done
-.Lgfni_mulacc_loop:
-    vmovdqu64 0(%r8), %zmm0
-    vgf2p8mulb %zmm1, %zmm0, %zmm0
-    vpxorq 0(%r10), %zmm0, %zmm0
-    vmovdqu64 %zmm0, 0(%r10)
-    addq $64, %r8
-    addq $64, %r10
-    decq %r11
-    jnz .Lgfni_mulacc_loop
-.Lgfni_mulacc_done:
-    vpxord %zmm0, %zmm0, %zmm0
-    vpxord %zmm1, %zmm1, %zmm1
-#if !defined(_WIN64)
-    xorq %rdi, %rdi
-    xorq %rsi, %rsi
-    xorq %rdx, %rdx
-    xorq %rcx, %rcx
-#else
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
-    xorq %r9, %r9
-#endif
-    xorq %rax, %rax
-    xorq %r8, %r8
-    xorq %r10, %r10
-    xorq %r11, %r11
-    vzeroupper
-    ret
-OHQC_FUNC_END(ohqc_gf256_mul_acc_gfni)
-
-OHQC_FUNC_START(ohqc_gf256_horner64_gfni)
-#if !defined(_WIN64)
-    movq %rdi, %r10
+    movq %r8, %r11
     movq %rsi, %r8
     movq %rdx, %r9
-    movq %rcx, %r11
+    movq %rcx, %rdx
 #else
+    subq $72, %rsp
+    vmovdqu %xmm6, 0(%rsp)
+    vmovdqu %xmm7, 16(%rsp)
+    vmovdqu %xmm8, 32(%rsp)
+    vmovdqu %xmm9, 48(%rsp)
     movq %rcx, %r10
-    movq %r8, %rax
-    movq %rdx, %r8
-    movq %r9, %r11
-    movq %rax, %r9
+    movq %rdx, %rax
+    movq %r8, %rcx
+    movq %r9, %rdx
+    movq %rax, %r8
+    movq %rcx, %r9
+    movq 112(%rsp), %r11
 #endif
-    vpxord %zmm0, %zmm0, %zmm0
-    vmovdqu64 0(%r8), %zmm1
-    testq %r11, %r11
-    jz .Lgfni_horner_done
-.Lgfni_horner_loop:
-    decq %r11
-    movzbl (%r9, %r11), %eax
-    vpbroadcastb %eax, %zmm2
-    vgf2p8mulb %zmm1, %zmm0, %zmm0
-    vpxorq %zmm2, %zmm0, %zmm0
-    testq %r11, %r11
-    jnz .Lgfni_horner_loop
-.Lgfni_horner_done:
-    vmovdqu64 %zmm0, 0(%r10)
-    vpxord %zmm0, %zmm0, %zmm0
-    vpxord %zmm1, %zmm1, %zmm1
-    vpxord %zmm2, %zmm2, %zmm2
-#if !defined(_WIN64)
+    vpxor %ymm0, %ymm0, %ymm0
+    vpxor %ymm1, %ymm1, %ymm1
+    vbroadcasti128 80(%r11), %ymm8
+    vmovdqu 0(%rdx), %ymm2
+    vmovdqu 32(%rdx), %ymm3
+    vpsrlw $4, %ymm2, %ymm6
+    vpand %ymm8, %ymm6, %ymm6
+    vpand %ymm8, %ymm2, %ymm2
+    vpsrlw $4, %ymm3, %ymm7
+    vpand %ymm8, %ymm7, %ymm7
+    vpand %ymm8, %ymm3, %ymm3
+    vpxor %xmm8, %xmm8, %xmm8
+    testq %r9, %r9
+    jz .Lrs_enc_avx2_done
+.Lrs_enc_avx2_loop:
+    decq %r9
+    vextracti128 $1, %ymm1, %xmm4
+    vpextrb $15, %xmm4, %eax
+    movzbl (%r8, %r9), %ecx
+    xorl %ecx, %eax
+    vperm2i128 $0x21, %ymm1, %ymm0, %ymm5
+    vpalignr $15, %ymm5, %ymm1, %ymm1
+    vperm2i128 $0x08, %ymm0, %ymm0, %ymm5
+    vpalignr $15, %ymm5, %ymm0, %ymm0
+    vmovd %eax, %xmm5
+    vpshufb %xmm8, %xmm5, %xmm5
+    vpand 0(%r11), %xmm5, %xmm4
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 16(%r11), %xmm5, %xmm9
+    vpxor %xmm9, %xmm4, %xmm4
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 32(%r11), %xmm5, %xmm9
+    vpxor %xmm9, %xmm4, %xmm4
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 48(%r11), %xmm5, %xmm9
+    vpxor %xmm9, %xmm4, %xmm4
+    vinserti128 $1, %xmm4, %ymm4, %ymm4
+    vpshufb %ymm2, %ymm4, %ymm9
+    vpxor %ymm9, %ymm0, %ymm0
+    vpshufb %ymm3, %ymm4, %ymm9
+    vpxor %ymm9, %ymm1, %ymm1
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 0(%r11), %xmm5, %xmm4
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 16(%r11), %xmm5, %xmm9
+    vpxor %xmm9, %xmm4, %xmm4
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 32(%r11), %xmm5, %xmm9
+    vpxor %xmm9, %xmm4, %xmm4
+    vpcmpgtb %xmm5, %xmm8, %xmm9
+    vpand 64(%r11), %xmm9, %xmm9
+    vpaddb %xmm5, %xmm5, %xmm5
+    vpxor %xmm9, %xmm5, %xmm5
+    vpand 48(%r11), %xmm5, %xmm9
+    vpxor %xmm9, %xmm4, %xmm4
+    vinserti128 $1, %xmm4, %ymm4, %ymm4
+    vpshufb %ymm6, %ymm4, %ymm9
+    vpxor %ymm9, %ymm0, %ymm0
+    vpshufb %ymm7, %ymm4, %ymm9
+    vpxor %ymm9, %ymm1, %ymm1
+    testq %r9, %r9
+    jnz .Lrs_enc_avx2_loop
+.Lrs_enc_avx2_done:
+    vmovdqu %ymm0, 0(%r10)
+    vmovdqu %ymm1, 32(%r10)
+    vpxor %ymm0, %ymm0, %ymm0
+    vpxor %ymm1, %ymm1, %ymm1
+    vpxor %ymm2, %ymm2, %ymm2
+    vpxor %ymm3, %ymm3, %ymm3
+    vpxor %ymm4, %ymm4, %ymm4
+    vpxor %ymm5, %ymm5, %ymm5
+    vpxor %ymm6, %ymm6, %ymm6
+    vpxor %ymm7, %ymm7, %ymm7
+    vpxor %ymm8, %ymm8, %ymm8
+    vpxor %ymm9, %ymm9, %ymm9
+#if defined(_WIN64)
+    vmovdqu 0(%rsp), %xmm6
+    movq $0, 0(%rsp)
+    movq $0, 8(%rsp)
+    vmovdqu 16(%rsp), %xmm7
+    movq $0, 16(%rsp)
+    movq $0, 24(%rsp)
+    vmovdqu 32(%rsp), %xmm8
+    movq $0, 32(%rsp)
+    movq $0, 40(%rsp)
+    vmovdqu 48(%rsp), %xmm9
+    movq $0, 48(%rsp)
+    movq $0, 56(%rsp)
+    addq $72, %rsp
+#else
     xorq %rdi, %rdi
     xorq %rsi, %rsi
-    xorq %rdx, %rdx
-    xorq %rcx, %rcx
-#else
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
 #endif
     xorq %rax, %rax
+    xorq %rcx, %rcx
+    xorq %rdx, %rdx
     xorq %r8, %r8
     xorq %r9, %r9
     xorq %r10, %r10
     xorq %r11, %r11
     vzeroupper
     ret
-OHQC_FUNC_END(ohqc_gf256_horner64_gfni)
+OHQC_FUNC_END(ohqc_gf256_rs_encode_avx2)
 
-OHQC_FUNC_START(ohqc_gf256_inv_gfni)
+OHQC_FUNC_START(ohqc_gf256_rs_encode_ssse3)
 #if !defined(_WIN64)
     movq %rdi, %r10
-    movq %rsi, %r8
-    movq %rdx, %r11
-#else
-    movq %rcx, %r10
     movq %r8, %r11
-    movq %rdx, %r8
+    movq %rsi, %r8
+    movq %rdx, %r9
+    movq %rcx, %rdx
+#else
+    subq $168, %rsp
+    movdqu %xmm6, 0(%rsp)
+    movdqu %xmm7, 16(%rsp)
+    movdqu %xmm8, 32(%rsp)
+    movdqu %xmm9, 48(%rsp)
+    movdqu %xmm10, 64(%rsp)
+    movdqu %xmm11, 80(%rsp)
+    movdqu %xmm12, 96(%rsp)
+    movdqu %xmm13, 112(%rsp)
+    movdqu %xmm14, 128(%rsp)
+    movdqu %xmm15, 144(%rsp)
+    movq %rcx, %r10
+    movq %rdx, %rax
+    movq %r8, %rcx
+    movq %r9, %rdx
+    movq %rax, %r8
+    movq %rcx, %r9
+    movq 208(%rsp), %r11
 #endif
-    movabsq $0x0102040810204080, %rax
-    vmovq %rax, %xmm1
-    vpbroadcastq %xmm1, %zmm1
-    testq %r11, %r11
-    jz .Lgfni_inv_done
-.Lgfni_inv_loop:
-    vmovdqu64 0(%r8), %zmm0
-    vgf2p8affineinvqb $0x00, %zmm1, %zmm0, %zmm0
-    vmovdqu64 %zmm0, 0(%r10)
-    addq $64, %r8
-    addq $64, %r10
-    decq %r11
-    jnz .Lgfni_inv_loop
-.Lgfni_inv_done:
-    vpxord %zmm0, %zmm0, %zmm0
-    vpxord %zmm1, %zmm1, %zmm1
-#if !defined(_WIN64)
+    pxor %xmm0, %xmm0
+    pxor %xmm1, %xmm1
+    pxor %xmm2, %xmm2
+    pxor %xmm3, %xmm3
+    movdqa 80(%r11), %xmm12
+    movdqu 0(%rdx), %xmm4
+    movdqu 16(%rdx), %xmm5
+    movdqu 32(%rdx), %xmm6
+    movdqu 48(%rdx), %xmm7
+    movdqa %xmm4, %xmm8
+    psrlw $4, %xmm8
+    pand %xmm12, %xmm8
+    pand %xmm12, %xmm4
+    movdqa %xmm5, %xmm9
+    psrlw $4, %xmm9
+    pand %xmm12, %xmm9
+    pand %xmm12, %xmm5
+    movdqa %xmm6, %xmm10
+    psrlw $4, %xmm10
+    pand %xmm12, %xmm10
+    pand %xmm12, %xmm6
+    movdqa %xmm7, %xmm11
+    psrlw $4, %xmm11
+    pand %xmm12, %xmm11
+    pand %xmm12, %xmm7
+    pxor %xmm12, %xmm12
+    testq %r9, %r9
+    jz .Lrs_enc_ssse3_done
+.Lrs_enc_ssse3_loop:
+    decq %r9
+    movdqa %xmm3, %xmm13
+    psrldq $15, %xmm13
+    movd %xmm13, %eax
+    movzbl (%r8, %r9), %ecx
+    xorl %ecx, %eax
+    palignr $15, %xmm2, %xmm3
+    palignr $15, %xmm1, %xmm2
+    palignr $15, %xmm0, %xmm1
+    pslldq $1, %xmm0
+    movd %eax, %xmm14
+    pshufb %xmm12, %xmm14
+    movdqa %xmm14, %xmm13
+    pand 0(%r11), %xmm13
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm15
+    pand 16(%r11), %xmm15
+    pxor %xmm15, %xmm13
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm15
+    pand 32(%r11), %xmm15
+    pxor %xmm15, %xmm13
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm15
+    pand 48(%r11), %xmm15
+    pxor %xmm15, %xmm13
+    movdqa %xmm13, %xmm15
+    pshufb %xmm4, %xmm15
+    pxor %xmm15, %xmm0
+    movdqa %xmm13, %xmm15
+    pshufb %xmm5, %xmm15
+    pxor %xmm15, %xmm1
+    movdqa %xmm13, %xmm15
+    pshufb %xmm6, %xmm15
+    pxor %xmm15, %xmm2
+    movdqa %xmm13, %xmm15
+    pshufb %xmm7, %xmm15
+    pxor %xmm15, %xmm3
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm13
+    pand 0(%r11), %xmm13
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm15
+    pand 16(%r11), %xmm15
+    pxor %xmm15, %xmm13
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm15
+    pand 32(%r11), %xmm15
+    pxor %xmm15, %xmm13
+    movdqa %xmm12, %xmm15
+    pcmpgtb %xmm14, %xmm15
+    pand 64(%r11), %xmm15
+    paddb %xmm14, %xmm14
+    pxor %xmm15, %xmm14
+    movdqa %xmm14, %xmm15
+    pand 48(%r11), %xmm15
+    pxor %xmm15, %xmm13
+    movdqa %xmm13, %xmm15
+    pshufb %xmm8, %xmm15
+    pxor %xmm15, %xmm0
+    movdqa %xmm13, %xmm15
+    pshufb %xmm9, %xmm15
+    pxor %xmm15, %xmm1
+    movdqa %xmm13, %xmm15
+    pshufb %xmm10, %xmm15
+    pxor %xmm15, %xmm2
+    movdqa %xmm13, %xmm15
+    pshufb %xmm11, %xmm15
+    pxor %xmm15, %xmm3
+    testq %r9, %r9
+    jnz .Lrs_enc_ssse3_loop
+.Lrs_enc_ssse3_done:
+    movdqu %xmm0, 0(%r10)
+    movdqu %xmm1, 16(%r10)
+    movdqu %xmm2, 32(%r10)
+    movdqu %xmm3, 48(%r10)
+    pxor %xmm0, %xmm0
+    pxor %xmm1, %xmm1
+    pxor %xmm2, %xmm2
+    pxor %xmm3, %xmm3
+    pxor %xmm4, %xmm4
+    pxor %xmm5, %xmm5
+    pxor %xmm6, %xmm6
+    pxor %xmm7, %xmm7
+    pxor %xmm8, %xmm8
+    pxor %xmm9, %xmm9
+    pxor %xmm10, %xmm10
+    pxor %xmm11, %xmm11
+    pxor %xmm12, %xmm12
+    pxor %xmm13, %xmm13
+    pxor %xmm14, %xmm14
+    pxor %xmm15, %xmm15
+#if defined(_WIN64)
+    movdqu 0(%rsp), %xmm6
+    movq $0, 0(%rsp)
+    movq $0, 8(%rsp)
+    movdqu 16(%rsp), %xmm7
+    movq $0, 16(%rsp)
+    movq $0, 24(%rsp)
+    movdqu 32(%rsp), %xmm8
+    movq $0, 32(%rsp)
+    movq $0, 40(%rsp)
+    movdqu 48(%rsp), %xmm9
+    movq $0, 48(%rsp)
+    movq $0, 56(%rsp)
+    movdqu 64(%rsp), %xmm10
+    movq $0, 64(%rsp)
+    movq $0, 72(%rsp)
+    movdqu 80(%rsp), %xmm11
+    movq $0, 80(%rsp)
+    movq $0, 88(%rsp)
+    movdqu 96(%rsp), %xmm12
+    movq $0, 96(%rsp)
+    movq $0, 104(%rsp)
+    movdqu 112(%rsp), %xmm13
+    movq $0, 112(%rsp)
+    movq $0, 120(%rsp)
+    movdqu 128(%rsp), %xmm14
+    movq $0, 128(%rsp)
+    movq $0, 136(%rsp)
+    movdqu 144(%rsp), %xmm15
+    movq $0, 144(%rsp)
+    movq $0, 152(%rsp)
+    addq $168, %rsp
+#else
     xorq %rdi, %rdi
     xorq %rsi, %rsi
-    xorq %rdx, %rdx
-#else
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
 #endif
     xorq %rax, %rax
+    xorq %rcx, %rcx
+    xorq %rdx, %rdx
     xorq %r8, %r8
+    xorq %r9, %r9
     xorq %r10, %r10
     xorq %r11, %r11
-    vzeroupper
     ret
-OHQC_FUNC_END(ohqc_gf256_inv_gfni)
+OHQC_FUNC_END(ohqc_gf256_rs_encode_ssse3)
 
 OHQC_FUNC_START(ohqc_gf256_mul_acc_avx2)
 #if defined(_WIN64)
@@ -4089,143 +4319,6 @@ OHQC_FUNC_START(ohqc_gf256_mul_acc_ssse3)
 #endif
     ret
 OHQC_FUNC_END(ohqc_gf256_mul_acc_ssse3)
-
-OHQC_FUNC_START(ohqc_gf256_mul_acc_gfni_avx2)
-#if !defined(_WIN64)
-    movq %rdi, %r10
-    movq %rsi, %r8
-    movl %edx, %eax
-    movq %rcx, %r11
-#else
-    movq %rcx, %r10
-    movl %r8d, %eax
-    movq %rdx, %r8
-    movq %r9, %r11
-#endif
-    vmovd %eax, %xmm1
-    vpbroadcastb %xmm1, %ymm1
-    testq %r11, %r11
-    jz .Lgfni2_mulacc_done
-.Lgfni2_mulacc_loop:
-    vmovdqu 0(%r8), %ymm0
-    vgf2p8mulb %ymm1, %ymm0, %ymm0
-    vpxor 0(%r10), %ymm0, %ymm0
-    vmovdqu %ymm0, 0(%r10)
-    addq $32, %r8
-    addq $32, %r10
-    decq %r11
-    jnz .Lgfni2_mulacc_loop
-.Lgfni2_mulacc_done:
-    vpxor %ymm0, %ymm0, %ymm0
-    vpxor %ymm1, %ymm1, %ymm1
-#if !defined(_WIN64)
-    xorq %rdi, %rdi
-    xorq %rsi, %rsi
-    xorq %rdx, %rdx
-    xorq %rcx, %rcx
-#else
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
-    xorq %r9, %r9
-#endif
-    xorq %rax, %rax
-    xorq %r8, %r8
-    xorq %r10, %r10
-    xorq %r11, %r11
-    vzeroupper
-    ret
-OHQC_FUNC_END(ohqc_gf256_mul_acc_gfni_avx2)
-
-OHQC_FUNC_START(ohqc_gf256_horner32_gfni_avx2)
-#if !defined(_WIN64)
-    movq %rdi, %r10
-    movq %rsi, %r8
-    movq %rdx, %r9
-    movq %rcx, %r11
-#else
-    movq %rcx, %r10
-    movq %r8, %rax
-    movq %rdx, %r8
-    movq %r9, %r11
-    movq %rax, %r9
-#endif
-    vpxor %ymm0, %ymm0, %ymm0
-    vmovdqu 0(%r8), %ymm1
-    testq %r11, %r11
-    jz .Lgfni2_horner_done
-.Lgfni2_horner_loop:
-    decq %r11
-    movzbl (%r9, %r11), %eax
-    vmovd %eax, %xmm2
-    vpbroadcastb %xmm2, %ymm2
-    vgf2p8mulb %ymm1, %ymm0, %ymm0
-    vpxor %ymm2, %ymm0, %ymm0
-    testq %r11, %r11
-    jnz .Lgfni2_horner_loop
-.Lgfni2_horner_done:
-    vmovdqu %ymm0, 0(%r10)
-    vpxor %ymm0, %ymm0, %ymm0
-    vpxor %ymm1, %ymm1, %ymm1
-    vpxor %ymm2, %ymm2, %ymm2
-#if !defined(_WIN64)
-    xorq %rdi, %rdi
-    xorq %rsi, %rsi
-    xorq %rdx, %rdx
-    xorq %rcx, %rcx
-#else
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
-#endif
-    xorq %rax, %rax
-    xorq %r8, %r8
-    xorq %r9, %r9
-    xorq %r10, %r10
-    xorq %r11, %r11
-    vzeroupper
-    ret
-OHQC_FUNC_END(ohqc_gf256_horner32_gfni_avx2)
-
-OHQC_FUNC_START(ohqc_gf256_inv_gfni_avx2)
-#if !defined(_WIN64)
-    movq %rdi, %r10
-    movq %rsi, %r8
-    movq %rdx, %r11
-#else
-    movq %rcx, %r10
-    movq %r8, %r11
-    movq %rdx, %r8
-#endif
-    movabsq $0x0102040810204080, %rax
-    vmovq %rax, %xmm1
-    vpbroadcastq %xmm1, %ymm1
-    testq %r11, %r11
-    jz .Lgfni2_inv_done
-.Lgfni2_inv_loop:
-    vmovdqu 0(%r8), %ymm0
-    vgf2p8affineinvqb $0x00, %ymm1, %ymm0, %ymm0
-    vmovdqu %ymm0, 0(%r10)
-    addq $32, %r8
-    addq $32, %r10
-    decq %r11
-    jnz .Lgfni2_inv_loop
-.Lgfni2_inv_done:
-    vpxor %ymm0, %ymm0, %ymm0
-    vpxor %ymm1, %ymm1, %ymm1
-#if !defined(_WIN64)
-    xorq %rdi, %rdi
-    xorq %rsi, %rsi
-    xorq %rdx, %rdx
-#else
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
-#endif
-    xorq %rax, %rax
-    xorq %r8, %r8
-    xorq %r10, %r10
-    xorq %r11, %r11
-    vzeroupper
-    ret
-OHQC_FUNC_END(ohqc_gf256_inv_gfni_avx2)
 
 OHQC_FUNC_START(ohqc_gf256_rs_encode_gfni_avx2)
 #if !defined(_WIN64)
@@ -6721,191 +6814,211 @@ OHQC_FUNC_START(ohqc_fht128_decode_sse41)
     ret
 OHQC_FUNC_END(ohqc_fht128_decode_sse41)
 
-OHQC_FUNC_START(ohqc_keccak_f1600_avx512)
-#if defined(_WIN64)
-    subq $184, %rsp
-    movq %rdi, 0(%rsp)
-    movq %rsi, 8(%rsp)
-    vmovdqu %xmm6, 16(%rsp)
-    vmovdqu %xmm7, 32(%rsp)
-    vmovdqu %xmm8, 48(%rsp)
-    vmovdqu %xmm9, 64(%rsp)
-    vmovdqu %xmm10, 80(%rsp)
-    vmovdqu %xmm11, 96(%rsp)
-    vmovdqu %xmm12, 112(%rsp)
-    vmovdqu %xmm13, 128(%rsp)
-    vmovdqu %xmm14, 144(%rsp)
-    vmovdqu %xmm15, 160(%rsp)
-    movq %rcx, %rdi
-    movq %rdx, %rsi
-#endif
-    vmovq 0(%rdi), %xmm0
-    vmovq 8(%rdi), %xmm1
-    vmovq 16(%rdi), %xmm2
-    vmovq 24(%rdi), %xmm3
-    vmovq 32(%rdi), %xmm4
-    vmovq 40(%rdi), %xmm5
-    vmovq 48(%rdi), %xmm6
-    vmovq 56(%rdi), %xmm7
-    vmovq 64(%rdi), %xmm8
-    vmovq 72(%rdi), %xmm9
-    vmovq 80(%rdi), %xmm10
-    vmovq 88(%rdi), %xmm11
-    vmovq 96(%rdi), %xmm12
-    vmovq 104(%rdi), %xmm13
-    vmovq 112(%rdi), %xmm14
-    vmovq 120(%rdi), %xmm15
-    vmovq 128(%rdi), %xmm16
-    vmovq 136(%rdi), %xmm17
-    vmovq 144(%rdi), %xmm18
-    vmovq 152(%rdi), %xmm19
-    vmovq 160(%rdi), %xmm20
-    vmovq 168(%rdi), %xmm21
-    vmovq 176(%rdi), %xmm22
-    vmovq 184(%rdi), %xmm23
-    vmovq 192(%rdi), %xmm24
-    movq $24, %rax
-.Lkeccak512_loop:
-    vpxorq %xmm5, %xmm0, %xmm25
-    vpternlogq $0x96, %xmm15, %xmm10, %xmm25
-    vpxorq %xmm20, %xmm25, %xmm25
-    vpxorq %xmm6, %xmm1, %xmm26
-    vpternlogq $0x96, %xmm16, %xmm11, %xmm26
-    vpxorq %xmm21, %xmm26, %xmm26
-    vpxorq %xmm7, %xmm2, %xmm27
-    vpternlogq $0x96, %xmm17, %xmm12, %xmm27
-    vpxorq %xmm22, %xmm27, %xmm27
-    vpxorq %xmm8, %xmm3, %xmm28
-    vpternlogq $0x96, %xmm18, %xmm13, %xmm28
-    vpxorq %xmm23, %xmm28, %xmm28
-    vpxorq %xmm9, %xmm4, %xmm29
-    vpternlogq $0x96, %xmm19, %xmm14, %xmm29
-    vpxorq %xmm24, %xmm29, %xmm29
+.macro OHQC_KECCAK_AVX512_ROUND s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, s24, rc_off
+    vpxorq \s5, \s0, %xmm25
+    vpternlogq $0x96, \s15, \s10, %xmm25
+    vpxorq \s20, %xmm25, %xmm25
+    vpxorq \s6, \s1, %xmm26
+    vpternlogq $0x96, \s16, \s11, %xmm26
+    vpxorq \s21, %xmm26, %xmm26
+    vpxorq \s7, \s2, %xmm27
+    vpternlogq $0x96, \s17, \s12, %xmm27
+    vpxorq \s22, %xmm27, %xmm27
+    vpxorq \s8, \s3, %xmm28
+    vpternlogq $0x96, \s18, \s13, %xmm28
+    vpxorq \s23, %xmm28, %xmm28
+    vpxorq \s9, \s4, %xmm29
+    vpternlogq $0x96, \s19, \s14, %xmm29
+    vpxorq \s24, %xmm29, %xmm29
     vprolq $1, %xmm26, %xmm30
     vpxorq %xmm29, %xmm30, %xmm30
-    vpxorq %xmm30, %xmm0, %xmm0
-    vpxorq %xmm30, %xmm5, %xmm5
-    vpxorq %xmm30, %xmm10, %xmm10
-    vpxorq %xmm30, %xmm15, %xmm15
-    vpxorq %xmm30, %xmm20, %xmm20
+    vpxorq %xmm30, \s0, \s0
+    vpxorq %xmm30, \s5, \s5
+    vpxorq %xmm30, \s10, \s10
+    vpxorq %xmm30, \s15, \s15
+    vpxorq %xmm30, \s20, \s20
     vprolq $1, %xmm27, %xmm30
     vpxorq %xmm25, %xmm30, %xmm30
-    vpxorq %xmm30, %xmm1, %xmm1
-    vpxorq %xmm30, %xmm6, %xmm6
-    vpxorq %xmm30, %xmm11, %xmm11
-    vpxorq %xmm30, %xmm16, %xmm16
-    vpxorq %xmm30, %xmm21, %xmm21
+    vpxorq %xmm30, \s1, \s1
+    vpxorq %xmm30, \s6, \s6
+    vpxorq %xmm30, \s11, \s11
+    vpxorq %xmm30, \s16, \s16
+    vpxorq %xmm30, \s21, \s21
     vprolq $1, %xmm28, %xmm30
     vpxorq %xmm26, %xmm30, %xmm30
-    vpxorq %xmm30, %xmm2, %xmm2
-    vpxorq %xmm30, %xmm7, %xmm7
-    vpxorq %xmm30, %xmm12, %xmm12
-    vpxorq %xmm30, %xmm17, %xmm17
-    vpxorq %xmm30, %xmm22, %xmm22
+    vpxorq %xmm30, \s2, \s2
+    vpxorq %xmm30, \s7, \s7
+    vpxorq %xmm30, \s12, \s12
+    vpxorq %xmm30, \s17, \s17
+    vpxorq %xmm30, \s22, \s22
     vprolq $1, %xmm29, %xmm30
     vpxorq %xmm27, %xmm30, %xmm30
-    vpxorq %xmm30, %xmm3, %xmm3
-    vpxorq %xmm30, %xmm8, %xmm8
-    vpxorq %xmm30, %xmm13, %xmm13
-    vpxorq %xmm30, %xmm18, %xmm18
-    vpxorq %xmm30, %xmm23, %xmm23
+    vpxorq %xmm30, \s3, \s3
+    vpxorq %xmm30, \s8, \s8
+    vpxorq %xmm30, \s13, \s13
+    vpxorq %xmm30, \s18, \s18
+    vpxorq %xmm30, \s23, \s23
     vprolq $1, %xmm25, %xmm30
     vpxorq %xmm28, %xmm30, %xmm30
-    vpxorq %xmm30, %xmm4, %xmm4
-    vpxorq %xmm30, %xmm9, %xmm9
-    vpxorq %xmm30, %xmm14, %xmm14
-    vpxorq %xmm30, %xmm19, %xmm19
-    vpxorq %xmm30, %xmm24, %xmm24
-    vprolq $1, %xmm1, %xmm30
-    vprolq $44, %xmm6, %xmm1
-    vprolq $20, %xmm9, %xmm6
-    vprolq $61, %xmm22, %xmm9
-    vprolq $39, %xmm14, %xmm22
-    vprolq $18, %xmm20, %xmm14
-    vprolq $62, %xmm2, %xmm20
-    vprolq $43, %xmm12, %xmm2
-    vprolq $25, %xmm13, %xmm12
-    vprolq $8, %xmm19, %xmm13
-    vprolq $56, %xmm23, %xmm19
-    vprolq $41, %xmm15, %xmm23
-    vprolq $27, %xmm4, %xmm15
-    vprolq $14, %xmm24, %xmm4
-    vprolq $2, %xmm21, %xmm24
-    vprolq $55, %xmm8, %xmm21
-    vprolq $45, %xmm16, %xmm8
-    vprolq $36, %xmm5, %xmm16
-    vprolq $28, %xmm3, %xmm5
-    vprolq $21, %xmm18, %xmm3
-    vprolq $15, %xmm17, %xmm18
-    vprolq $10, %xmm11, %xmm17
-    vprolq $6, %xmm7, %xmm11
-    vprolq $3, %xmm10, %xmm7
-    vmovdqa64 %xmm30, %xmm10
-    vmovdqa64 %xmm0, %xmm25
-    vmovdqa64 %xmm1, %xmm26
-    vpternlogq $0xD2, %xmm2, %xmm1, %xmm0
-    vpternlogq $0xD2, %xmm3, %xmm2, %xmm1
-    vpternlogq $0xD2, %xmm4, %xmm3, %xmm2
-    vpternlogq $0xD2, %xmm25, %xmm4, %xmm3
-    vpternlogq $0xD2, %xmm26, %xmm25, %xmm4
-    vmovdqa64 %xmm5, %xmm25
-    vmovdqa64 %xmm6, %xmm26
-    vpternlogq $0xD2, %xmm7, %xmm6, %xmm5
-    vpternlogq $0xD2, %xmm8, %xmm7, %xmm6
-    vpternlogq $0xD2, %xmm9, %xmm8, %xmm7
-    vpternlogq $0xD2, %xmm25, %xmm9, %xmm8
-    vpternlogq $0xD2, %xmm26, %xmm25, %xmm9
-    vmovdqa64 %xmm10, %xmm25
-    vmovdqa64 %xmm11, %xmm26
-    vpternlogq $0xD2, %xmm12, %xmm11, %xmm10
-    vpternlogq $0xD2, %xmm13, %xmm12, %xmm11
-    vpternlogq $0xD2, %xmm14, %xmm13, %xmm12
-    vpternlogq $0xD2, %xmm25, %xmm14, %xmm13
-    vpternlogq $0xD2, %xmm26, %xmm25, %xmm14
-    vmovdqa64 %xmm15, %xmm25
-    vmovdqa64 %xmm16, %xmm26
-    vpternlogq $0xD2, %xmm17, %xmm16, %xmm15
-    vpternlogq $0xD2, %xmm18, %xmm17, %xmm16
-    vpternlogq $0xD2, %xmm19, %xmm18, %xmm17
-    vpternlogq $0xD2, %xmm25, %xmm19, %xmm18
-    vpternlogq $0xD2, %xmm26, %xmm25, %xmm19
-    vmovdqa64 %xmm20, %xmm25
-    vmovdqa64 %xmm21, %xmm26
-    vpternlogq $0xD2, %xmm22, %xmm21, %xmm20
-    vpternlogq $0xD2, %xmm23, %xmm22, %xmm21
-    vpternlogq $0xD2, %xmm24, %xmm23, %xmm22
-    vpternlogq $0xD2, %xmm25, %xmm24, %xmm23
-    vpternlogq $0xD2, %xmm26, %xmm25, %xmm24
-    vmovq 0(%rsi), %xmm30
-    vpxorq %xmm30, %xmm0, %xmm0
-    addq $8, %rsi
-    decq %rax
-    jnz .Lkeccak512_loop
-    vmovq %xmm0, 0(%rdi)
-    vmovq %xmm1, 8(%rdi)
-    vmovq %xmm2, 16(%rdi)
-    vmovq %xmm3, 24(%rdi)
-    vmovq %xmm4, 32(%rdi)
-    vmovq %xmm5, 40(%rdi)
-    vmovq %xmm6, 48(%rdi)
-    vmovq %xmm7, 56(%rdi)
-    vmovq %xmm8, 64(%rdi)
-    vmovq %xmm9, 72(%rdi)
-    vmovq %xmm10, 80(%rdi)
-    vmovq %xmm11, 88(%rdi)
-    vmovq %xmm12, 96(%rdi)
-    vmovq %xmm13, 104(%rdi)
-    vmovq %xmm14, 112(%rdi)
-    vmovq %xmm15, 120(%rdi)
-    vmovq %xmm16, 128(%rdi)
-    vmovq %xmm17, 136(%rdi)
-    vmovq %xmm18, 144(%rdi)
-    vmovq %xmm19, 152(%rdi)
-    vmovq %xmm20, 160(%rdi)
-    vmovq %xmm21, 168(%rdi)
-    vmovq %xmm22, 176(%rdi)
-    vmovq %xmm23, 184(%rdi)
-    vmovq %xmm24, 192(%rdi)
+    vpxorq %xmm30, \s4, \s4
+    vpxorq %xmm30, \s9, \s9
+    vpxorq %xmm30, \s14, \s14
+    vpxorq %xmm30, \s19, \s19
+    vpxorq %xmm30, \s24, \s24
+    vprolq $1, \s1, \s1
+    vprolq $62, \s2, \s2
+    vprolq $28, \s3, \s3
+    vprolq $27, \s4, \s4
+    vprolq $36, \s5, \s5
+    vprolq $44, \s6, \s6
+    vprolq $6, \s7, \s7
+    vprolq $55, \s8, \s8
+    vprolq $20, \s9, \s9
+    vprolq $3, \s10, \s10
+    vprolq $10, \s11, \s11
+    vprolq $43, \s12, \s12
+    vprolq $25, \s13, \s13
+    vprolq $39, \s14, \s14
+    vprolq $41, \s15, \s15
+    vprolq $45, \s16, \s16
+    vprolq $15, \s17, \s17
+    vprolq $21, \s18, \s18
+    vprolq $8, \s19, \s19
+    vprolq $18, \s20, \s20
+    vprolq $2, \s21, \s21
+    vprolq $61, \s22, \s22
+    vprolq $56, \s23, \s23
+    vprolq $14, \s24, \s24
+    vmovdqa64 \s0, %xmm25
+    vmovdqa64 \s6, %xmm26
+    vpternlogq $0xD2, \s12, \s6, \s0
+    vpternlogq $0xD2, \s18, \s12, \s6
+    vpternlogq $0xD2, \s24, \s18, \s12
+    vpternlogq $0xD2, %xmm25, \s24, \s18
+    vpternlogq $0xD2, %xmm26, %xmm25, \s24
+    vmovdqa64 \s3, %xmm25
+    vmovdqa64 \s9, %xmm26
+    vpternlogq $0xD2, \s10, \s9, \s3
+    vpternlogq $0xD2, \s16, \s10, \s9
+    vpternlogq $0xD2, \s22, \s16, \s10
+    vpternlogq $0xD2, %xmm25, \s22, \s16
+    vpternlogq $0xD2, %xmm26, %xmm25, \s22
+    vmovdqa64 \s1, %xmm25
+    vmovdqa64 \s7, %xmm26
+    vpternlogq $0xD2, \s13, \s7, \s1
+    vpternlogq $0xD2, \s19, \s13, \s7
+    vpternlogq $0xD2, \s20, \s19, \s13
+    vpternlogq $0xD2, %xmm25, \s20, \s19
+    vpternlogq $0xD2, %xmm26, %xmm25, \s20
+    vmovdqa64 \s4, %xmm25
+    vmovdqa64 \s5, %xmm26
+    vpternlogq $0xD2, \s11, \s5, \s4
+    vpternlogq $0xD2, \s17, \s11, \s5
+    vpternlogq $0xD2, \s23, \s17, \s11
+    vpternlogq $0xD2, %xmm25, \s23, \s17
+    vpternlogq $0xD2, %xmm26, %xmm25, \s23
+    vmovdqa64 \s2, %xmm25
+    vmovdqa64 \s8, %xmm26
+    vpternlogq $0xD2, \s14, \s8, \s2
+    vpternlogq $0xD2, \s15, \s14, \s8
+    vpternlogq $0xD2, \s21, \s15, \s14
+    vpternlogq $0xD2, %xmm25, \s21, \s15
+    vpternlogq $0xD2, %xmm26, %xmm25, \s21
+    vmovq \rc_off(%rdx), %xmm30
+    vpxorq %xmm30, \s0, \s0
+.endm
+
+OHQC_FUNC_START(ohqc_keccak_f1600_avx512)
+#if !defined(_WIN64)
+    movq %rdi, %rcx
+    movq %rsi, %rdx
+#else
+    subq $168, %rsp
+    vmovdqu %xmm6, 0(%rsp)
+    vmovdqu %xmm7, 16(%rsp)
+    vmovdqu %xmm8, 32(%rsp)
+    vmovdqu %xmm9, 48(%rsp)
+    vmovdqu %xmm10, 64(%rsp)
+    vmovdqu %xmm11, 80(%rsp)
+    vmovdqu %xmm12, 96(%rsp)
+    vmovdqu %xmm13, 112(%rsp)
+    vmovdqu %xmm14, 128(%rsp)
+    vmovdqu %xmm15, 144(%rsp)
+#endif
+    vmovq 0(%rcx), %xmm0
+    vmovq 8(%rcx), %xmm1
+    vmovq 16(%rcx), %xmm2
+    vmovq 24(%rcx), %xmm3
+    vmovq 32(%rcx), %xmm4
+    vmovq 40(%rcx), %xmm5
+    vmovq 48(%rcx), %xmm6
+    vmovq 56(%rcx), %xmm7
+    vmovq 64(%rcx), %xmm8
+    vmovq 72(%rcx), %xmm9
+    vmovq 80(%rcx), %xmm10
+    vmovq 88(%rcx), %xmm11
+    vmovq 96(%rcx), %xmm12
+    vmovq 104(%rcx), %xmm13
+    vmovq 112(%rcx), %xmm14
+    vmovq 120(%rcx), %xmm15
+    vmovq 128(%rcx), %xmm16
+    vmovq 136(%rcx), %xmm17
+    vmovq 144(%rcx), %xmm18
+    vmovq 152(%rcx), %xmm19
+    vmovq 160(%rcx), %xmm20
+    vmovq 168(%rcx), %xmm21
+    vmovq 176(%rcx), %xmm22
+    vmovq 184(%rcx), %xmm23
+    vmovq 192(%rcx), %xmm24
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm1, %xmm2, %xmm3, %xmm4, %xmm5, %xmm6, %xmm7, %xmm8, %xmm9, %xmm10, %xmm11, %xmm12, %xmm13, %xmm14, %xmm15, %xmm16, %xmm17, %xmm18, %xmm19, %xmm20, %xmm21, %xmm22, %xmm23, %xmm24, 0
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm6, %xmm12, %xmm18, %xmm24, %xmm3, %xmm9, %xmm10, %xmm16, %xmm22, %xmm1, %xmm7, %xmm13, %xmm19, %xmm20, %xmm4, %xmm5, %xmm11, %xmm17, %xmm23, %xmm2, %xmm8, %xmm14, %xmm15, %xmm21, 8
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm9, %xmm13, %xmm17, %xmm21, %xmm18, %xmm22, %xmm1, %xmm5, %xmm14, %xmm6, %xmm10, %xmm19, %xmm23, %xmm2, %xmm24, %xmm3, %xmm7, %xmm11, %xmm15, %xmm12, %xmm16, %xmm20, %xmm4, %xmm8, 16
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm22, %xmm19, %xmm11, %xmm8, %xmm17, %xmm14, %xmm6, %xmm3, %xmm20, %xmm9, %xmm1, %xmm23, %xmm15, %xmm12, %xmm21, %xmm18, %xmm10, %xmm7, %xmm4, %xmm13, %xmm5, %xmm2, %xmm24, %xmm16, 24
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm14, %xmm23, %xmm7, %xmm16, %xmm11, %xmm20, %xmm9, %xmm18, %xmm2, %xmm22, %xmm6, %xmm15, %xmm4, %xmm13, %xmm8, %xmm17, %xmm1, %xmm10, %xmm24, %xmm19, %xmm3, %xmm12, %xmm21, %xmm5, 32
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm20, %xmm15, %xmm10, %xmm5, %xmm7, %xmm2, %xmm22, %xmm17, %xmm12, %xmm14, %xmm9, %xmm4, %xmm24, %xmm19, %xmm16, %xmm11, %xmm6, %xmm1, %xmm21, %xmm23, %xmm18, %xmm13, %xmm8, %xmm3, 40
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm2, %xmm4, %xmm1, %xmm3, %xmm10, %xmm12, %xmm14, %xmm11, %xmm13, %xmm20, %xmm22, %xmm24, %xmm21, %xmm23, %xmm5, %xmm7, %xmm9, %xmm6, %xmm8, %xmm15, %xmm17, %xmm19, %xmm16, %xmm18, 48
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm12, %xmm24, %xmm6, %xmm18, %xmm1, %xmm13, %xmm20, %xmm7, %xmm19, %xmm2, %xmm14, %xmm21, %xmm8, %xmm15, %xmm3, %xmm10, %xmm22, %xmm9, %xmm16, %xmm4, %xmm11, %xmm23, %xmm5, %xmm17, 56
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm13, %xmm21, %xmm9, %xmm17, %xmm6, %xmm19, %xmm2, %xmm10, %xmm23, %xmm12, %xmm20, %xmm8, %xmm16, %xmm4, %xmm18, %xmm1, %xmm14, %xmm22, %xmm5, %xmm24, %xmm7, %xmm15, %xmm3, %xmm11, 64
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm19, %xmm8, %xmm22, %xmm11, %xmm9, %xmm23, %xmm12, %xmm1, %xmm15, %xmm13, %xmm2, %xmm16, %xmm5, %xmm24, %xmm17, %xmm6, %xmm20, %xmm14, %xmm3, %xmm21, %xmm10, %xmm4, %xmm18, %xmm7, 72
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm23, %xmm16, %xmm14, %xmm7, %xmm22, %xmm15, %xmm13, %xmm6, %xmm4, %xmm19, %xmm12, %xmm5, %xmm3, %xmm21, %xmm11, %xmm9, %xmm2, %xmm20, %xmm18, %xmm8, %xmm1, %xmm24, %xmm17, %xmm10, 80
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm15, %xmm5, %xmm20, %xmm10, %xmm14, %xmm4, %xmm19, %xmm9, %xmm24, %xmm23, %xmm13, %xmm3, %xmm18, %xmm8, %xmm7, %xmm22, %xmm12, %xmm2, %xmm17, %xmm16, %xmm6, %xmm21, %xmm11, %xmm1, 88
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm4, %xmm3, %xmm2, %xmm1, %xmm20, %xmm24, %xmm23, %xmm22, %xmm21, %xmm15, %xmm19, %xmm18, %xmm17, %xmm16, %xmm10, %xmm14, %xmm13, %xmm12, %xmm11, %xmm5, %xmm9, %xmm8, %xmm7, %xmm6, 96
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm24, %xmm18, %xmm12, %xmm6, %xmm2, %xmm21, %xmm15, %xmm14, %xmm8, %xmm4, %xmm23, %xmm17, %xmm11, %xmm5, %xmm1, %xmm20, %xmm19, %xmm13, %xmm7, %xmm3, %xmm22, %xmm16, %xmm10, %xmm9, 104
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm21, %xmm17, %xmm13, %xmm9, %xmm12, %xmm8, %xmm4, %xmm20, %xmm16, %xmm24, %xmm15, %xmm11, %xmm7, %xmm3, %xmm6, %xmm2, %xmm23, %xmm19, %xmm10, %xmm18, %xmm14, %xmm5, %xmm1, %xmm22, 112
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm8, %xmm11, %xmm19, %xmm22, %xmm13, %xmm16, %xmm24, %xmm2, %xmm5, %xmm21, %xmm4, %xmm7, %xmm10, %xmm18, %xmm9, %xmm12, %xmm15, %xmm23, %xmm1, %xmm17, %xmm20, %xmm3, %xmm6, %xmm14, 120
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm16, %xmm7, %xmm23, %xmm14, %xmm19, %xmm5, %xmm21, %xmm12, %xmm3, %xmm8, %xmm24, %xmm10, %xmm1, %xmm17, %xmm22, %xmm13, %xmm4, %xmm15, %xmm6, %xmm11, %xmm2, %xmm18, %xmm9, %xmm20, 128
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm5, %xmm10, %xmm15, %xmm20, %xmm23, %xmm3, %xmm8, %xmm13, %xmm18, %xmm16, %xmm21, %xmm1, %xmm6, %xmm11, %xmm14, %xmm19, %xmm24, %xmm4, %xmm9, %xmm7, %xmm12, %xmm17, %xmm22, %xmm2, 136
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm3, %xmm1, %xmm4, %xmm2, %xmm15, %xmm18, %xmm16, %xmm19, %xmm17, %xmm5, %xmm8, %xmm6, %xmm9, %xmm7, %xmm20, %xmm23, %xmm21, %xmm24, %xmm22, %xmm10, %xmm13, %xmm11, %xmm14, %xmm12, 144
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm18, %xmm6, %xmm24, %xmm12, %xmm4, %xmm17, %xmm5, %xmm23, %xmm11, %xmm3, %xmm16, %xmm9, %xmm22, %xmm10, %xmm2, %xmm15, %xmm8, %xmm21, %xmm14, %xmm1, %xmm19, %xmm7, %xmm20, %xmm13, 152
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm17, %xmm9, %xmm21, %xmm13, %xmm24, %xmm11, %xmm3, %xmm15, %xmm7, %xmm18, %xmm5, %xmm22, %xmm14, %xmm1, %xmm12, %xmm4, %xmm16, %xmm8, %xmm20, %xmm6, %xmm23, %xmm10, %xmm2, %xmm19, 160
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm11, %xmm22, %xmm8, %xmm19, %xmm21, %xmm7, %xmm18, %xmm4, %xmm10, %xmm17, %xmm3, %xmm14, %xmm20, %xmm6, %xmm13, %xmm24, %xmm5, %xmm16, %xmm2, %xmm9, %xmm15, %xmm1, %xmm12, %xmm23, 168
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm7, %xmm14, %xmm16, %xmm23, %xmm8, %xmm10, %xmm17, %xmm24, %xmm1, %xmm11, %xmm18, %xmm20, %xmm2, %xmm9, %xmm19, %xmm21, %xmm3, %xmm5, %xmm12, %xmm22, %xmm4, %xmm6, %xmm13, %xmm15, 176
+    OHQC_KECCAK_AVX512_ROUND %xmm0, %xmm10, %xmm20, %xmm5, %xmm15, %xmm16, %xmm1, %xmm11, %xmm21, %xmm6, %xmm7, %xmm17, %xmm2, %xmm12, %xmm22, %xmm23, %xmm8, %xmm18, %xmm3, %xmm13, %xmm14, %xmm24, %xmm9, %xmm19, %xmm4, 184
+    vmovq %xmm0, 0(%rcx)
+    vmovq %xmm1, 8(%rcx)
+    vmovq %xmm2, 16(%rcx)
+    vmovq %xmm3, 24(%rcx)
+    vmovq %xmm4, 32(%rcx)
+    vmovq %xmm5, 40(%rcx)
+    vmovq %xmm6, 48(%rcx)
+    vmovq %xmm7, 56(%rcx)
+    vmovq %xmm8, 64(%rcx)
+    vmovq %xmm9, 72(%rcx)
+    vmovq %xmm10, 80(%rcx)
+    vmovq %xmm11, 88(%rcx)
+    vmovq %xmm12, 96(%rcx)
+    vmovq %xmm13, 104(%rcx)
+    vmovq %xmm14, 112(%rcx)
+    vmovq %xmm15, 120(%rcx)
+    vmovq %xmm16, 128(%rcx)
+    vmovq %xmm17, 136(%rcx)
+    vmovq %xmm18, 144(%rcx)
+    vmovq %xmm19, 152(%rcx)
+    vmovq %xmm20, 160(%rcx)
+    vmovq %xmm21, 168(%rcx)
+    vmovq %xmm22, 176(%rcx)
+    vmovq %xmm23, 184(%rcx)
+    vmovq %xmm24, 192(%rcx)
     vpxord %xmm0, %xmm0, %xmm0
     vpxord %xmm1, %xmm1, %xmm1
     vpxord %xmm2, %xmm2, %xmm2
@@ -6938,49 +7051,43 @@ OHQC_FUNC_START(ohqc_keccak_f1600_avx512)
     vpxord %xmm29, %xmm29, %xmm29
     vpxord %xmm30, %xmm30, %xmm30
 #if defined(_WIN64)
-    vmovdqu 16(%rsp), %xmm6
+    vmovdqu 0(%rsp), %xmm6
+    movq $0, 0(%rsp)
+    movq $0, 8(%rsp)
+    vmovdqu 16(%rsp), %xmm7
     movq $0, 16(%rsp)
     movq $0, 24(%rsp)
-    vmovdqu 32(%rsp), %xmm7
+    vmovdqu 32(%rsp), %xmm8
     movq $0, 32(%rsp)
     movq $0, 40(%rsp)
-    vmovdqu 48(%rsp), %xmm8
+    vmovdqu 48(%rsp), %xmm9
     movq $0, 48(%rsp)
     movq $0, 56(%rsp)
-    vmovdqu 64(%rsp), %xmm9
+    vmovdqu 64(%rsp), %xmm10
     movq $0, 64(%rsp)
     movq $0, 72(%rsp)
-    vmovdqu 80(%rsp), %xmm10
+    vmovdqu 80(%rsp), %xmm11
     movq $0, 80(%rsp)
     movq $0, 88(%rsp)
-    vmovdqu 96(%rsp), %xmm11
+    vmovdqu 96(%rsp), %xmm12
     movq $0, 96(%rsp)
     movq $0, 104(%rsp)
-    vmovdqu 112(%rsp), %xmm12
+    vmovdqu 112(%rsp), %xmm13
     movq $0, 112(%rsp)
     movq $0, 120(%rsp)
-    vmovdqu 128(%rsp), %xmm13
+    vmovdqu 128(%rsp), %xmm14
     movq $0, 128(%rsp)
     movq $0, 136(%rsp)
-    vmovdqu 144(%rsp), %xmm14
+    vmovdqu 144(%rsp), %xmm15
     movq $0, 144(%rsp)
     movq $0, 152(%rsp)
-    vmovdqu 160(%rsp), %xmm15
-    movq $0, 160(%rsp)
-    movq $0, 168(%rsp)
-    movq 0(%rsp), %rdi
-    movq $0, 0(%rsp)
-    movq 8(%rsp), %rsi
-    movq $0, 8(%rsp)
-    addq $184, %rsp
-    xorq %rax, %rax
-    xorq %rcx, %rcx
-    xorq %rdx, %rdx
+    addq $168, %rsp
 #else
-    xorq %rax, %rax
     xorq %rdi, %rdi
     xorq %rsi, %rsi
 #endif
+    xorq %rcx, %rcx
+    xorq %rdx, %rdx
     vzeroupper
     ret
 OHQC_FUNC_END(ohqc_keccak_f1600_avx512)

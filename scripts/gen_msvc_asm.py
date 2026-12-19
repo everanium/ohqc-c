@@ -7,6 +7,8 @@ ARMASM64 (msvc/ohqc_arm64.asm) assembly files directly from the C
 repository's GNU GAS (ohqc_amd64.S and ohqc_arm64.S) sources.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 import re
 import sys
@@ -66,6 +68,46 @@ def strip_c_comments(text: str) -> str:
     for line in text.splitlines():
         if "//" in line:
             line = line.split("//", 1)[0]
+        out.append(line)
+    return "\n".join(out)
+
+
+def expand_gas_macros(text: str) -> str:
+    macros: dict[str, tuple[list[str], list[str]]] = {}
+
+    def _collect(m: re.Match[str]) -> str:
+        name = m.group(1)
+        raw_params = m.group(2).strip()
+        params = [p.strip() for p in re.split(r"[\s,]+", raw_params) if p.strip()]
+        body_lines = [ln for ln in m.group(3).splitlines() if ln.strip()]
+        macros[name] = (params, body_lines)
+        return ""
+
+    stripped = re.sub(
+        r"^\s*\.macro\s+(\w+)\s*([^\n]*)\n(.*?)^\s*\.endm\b",
+        _collect,
+        text,
+        flags=re.M | re.S,
+    )
+    if not macros:
+        return stripped
+    out: list[str] = []
+    for line in stripped.splitlines():
+        s = line.strip()
+        if s and not s.startswith(("#", ".")) and not s.endswith(":"):
+            parts = s.split(None, 1)
+            if parts[0] in macros:
+                params, body_lines = macros[parts[0]]
+                args = [a.strip() for a in parts[1].split(",")] if len(parts) > 1 else []
+                assert len(args) == len(params), (
+                    f"Macro {parts[0]} expected {len(params)} args, got {len(args)}: {s}"
+                )
+                for bline in body_lines:
+                    expanded = bline
+                    for p_name, a_val in zip(params, args):
+                        expanded = re.sub(rf"\\{re.escape(p_name)}\b", a_val, expanded)
+                    out.append(expanded)
+                continue
         out.append(line)
     return "\n".join(out)
 
@@ -237,7 +279,7 @@ def translate_s_to_masm(s_filename: str, msvc_filename: str, check_only: bool = 
     s_path = C_REPO / s_filename
     if not s_path.exists():
         return
-    text = strip_c_comments(s_path.read_text(encoding="utf-8"))
+    text = expand_gas_macros(strip_c_comments(s_path.read_text(encoding="utf-8")))
     rodata_blocks = extract_rodata_blocks(text)
     funcs = re.findall(
         r"OHQC_FUNC_START\((\w+)\)\s*(.*?)OHQC_FUNC_END\(\1\)",
@@ -328,7 +370,7 @@ def translate_arm64_s_to_armasm(s_filename: str, msvc_filename: str, check_only:
     s_path = C_REPO / s_filename
     if not s_path.exists():
         return
-    text = strip_c_comments(s_path.read_text(encoding="utf-8"))
+    text = expand_gas_macros(strip_c_comments(s_path.read_text(encoding="utf-8")))
     funcs = re.findall(
         r"OHQC_FUNC_START\((\w+)\)\s*(.*?)OHQC_FUNC_END\(\1\)",
         text,

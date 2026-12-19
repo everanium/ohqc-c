@@ -23,7 +23,10 @@ int PQCLEAN_OHQC1_CLEAN_crypto_kem_keypair(uint8_t *pk, uint8_t *sk) {
 #if defined(PQCLEAN_HAS_RANDOMBYTES)
     uint8_t seed[OHQC1_SECRET_KEY_SEED_SIZE];
     int rc;
-    (void)randombytes(seed, sizeof(seed));
+    if (randombytes(seed, sizeof(seed)) != 0) {
+        ohqc_zeroize(seed, sizeof(seed));
+        return -1;
+    }
     rc = ohqc1_keygen_derand(pk, sk, seed);
     ohqc_zeroize(seed, sizeof(seed));
     return rc;
@@ -42,7 +45,10 @@ int PQCLEAN_OHQC1_CLEAN_crypto_kem_enc(
 #if defined(PQCLEAN_HAS_RANDOMBYTES)
     uint8_t coins[OHQC1_COINS_SIZE];
     int rc;
-    (void)randombytes(coins, sizeof(coins));
+    if (randombytes(coins, sizeof(coins)) != 0) {
+        ohqc_zeroize(coins, sizeof(coins));
+        return -1;
+    }
     rc = ohqc1_encaps_derand(ct, ss, pk, coins);
     ohqc_zeroize(coins, sizeof(coins));
     return rc;

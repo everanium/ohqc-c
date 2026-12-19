@@ -993,7 +993,7 @@ static void test_api_guards_and_internal_edges(void) {
     static ohqc3_sk_t sk3_s;
     static ohqc5_pk_t pk5_s;
     static ohqc5_sk_t sk5_s;
-    static uint64_t poly_a[200], poly_b[200], poly_c[200], poly_ref[200];
+    static uint64_t poly_a[961], poly_b[961], poly_c[961], poly_ref[200];
     static uint8_t long_dom[260];
 
     uint8_t dk_buf[32] = {0U};
@@ -1114,7 +1114,15 @@ static void test_api_guards_and_internal_edges(void) {
     ohqc_dispatch_scatter_support(NULL, 0U, NULL, NULL, 0U);
     ohqc_scatter_support_purec(poly_c, 0U, 4U, NULL, NULL, 0U);
     ohqc_dispatch_fht128_decode(rx_buf, poly_c, 0U, 3U);
+    ohqc_dispatch_fht128_decode(rx_buf, poly_c, 1U, 0U);
+    memset(poly_c, 0, 128U * sizeof(uint64_t));
+    ohqc_dispatch_fht128_decode(rx_buf, poly_c, 1U, 64U);
+    check_true("fht128 m_dup=64 fallback", rx_buf[0] == 0U);
     ohqc_dispatch_rs_encode(cw_buf, msg_buf, 0U, 0U, 0U, ohqc_rs_gen15);
+    ohqc_dispatch_poly_mul_mod(poly_c, poly_a, poly_b, 0U, 0U);
+    poly_c[0] = 0xDEADBEEFULL;
+    ohqc_dispatch_poly_mul_mod(poly_c, poly_a, poly_b, 961U, 61503U);
+    check_true("poly_mul_mod w=961 out-of-range zeroed", poly_c[0] == 0ULL);
 
     memset(poly_a, 0, sizeof(poly_a));
     memset(poly_b, 0, sizeof(poly_b));
@@ -1695,11 +1703,11 @@ int main(int argc, char **argv) {
     }
 
     /* 1. Version & Tier Introspection Checks */
-    check_true("ohqc_version == 0.1.1", strcmp(ohqc_version(), "0.1.1") == 0);
-    check_true("OHQC_VERSION == 0.1.1", strcmp(OHQC_VERSION, "0.1.1") == 0);
+    check_true("ohqc_version == 0.1.2", strcmp(ohqc_version(), "0.1.2") == 0);
+    check_true("OHQC_VERSION == 0.1.2", strcmp(OHQC_VERSION, "0.1.2") == 0);
     check_true("OHQC_VERSION_MAJOR == 0", OHQC_VERSION_MAJOR == 0);
     check_true("OHQC_VERSION_MINOR == 1", OHQC_VERSION_MINOR == 1);
-    check_true("OHQC_VERSION_PATCH == 1", OHQC_VERSION_PATCH == 1);
+    check_true("OHQC_VERSION_PATCH == 2", OHQC_VERSION_PATCH == 2);
 
     num_avail = ohqc_available_tiers(avail, 8U);
     check_true("ohqc_available_tiers >= 1", num_avail >= 1U && ohqc_available_tiers(NULL, 0U) == num_avail);

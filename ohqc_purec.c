@@ -176,6 +176,9 @@ void ohqc_keccak_f1600_purec(uint64_t state[25]) {
 
     ohqc_secure_wipe(bc, sizeof(bc));
     t = 0ULL;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : "+r"(t));
+#endif
     (void)t;
 }
 
@@ -350,18 +353,13 @@ void ohqc_origami_permute512_purec(uint64_t state[8]) {
 }
 
 static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_small_stack(void) {
-    volatile uint64_t frame[256];
-    size_t i;
+    uint64_t frame[256];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
-#endif
-    for (i = 0U; i < 256U; i++) {
-        frame[i] = 0ULL;
-    }
-#if defined(__GNUC__) || defined(__clang__)
+    memset(frame, 0, sizeof(frame));
     __asm__ __volatile__("" : : "r"(frame), "r"(fp) : "memory");
 #else
-    ohqc_compiler_barrier();
+    ohqc_secure_wipe(frame, sizeof(frame));
 #endif
 }
 
@@ -1048,6 +1046,17 @@ static void poly_mul_karatsuba_ct( /* NOLINT(misc-no-recursion) */
     }
 }
 
+static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_leaf_stack(void) {
+    uint64_t frame[1152];
+#if defined(__GNUC__) || defined(__clang__)
+    const void *fp = __builtin_frame_address(0);
+    memset(frame, 0, sizeof(frame));
+    __asm__ __volatile__("" : : "r"(frame), "r"(fp) : "memory");
+#else
+    ohqc_secure_wipe(frame, sizeof(frame));
+#endif
+}
+
 /* Max padded limb count = 960 (OHQC-5), max workspace = 10*320 + 1240 = 4440 words. */
 OHQC_NOINLINE void ohqc_poly_mul_mod_purec(
     uint64_t *out, const uint64_t *a, const uint64_t *b, size_t w_count, size_t n_bits) {
@@ -1057,6 +1066,13 @@ OHQC_NOINLINE void ohqc_poly_mul_mod_purec(
     uint64_t ws[4480];
     size_t pad_w;
     size_t ws_words;
+
+    if (out == NULL || a == NULL || b == NULL || w_count == 0U || w_count > 960U) {
+        if (out != NULL && w_count > 0U) {
+            memset(out, 0, w_count * sizeof(uint64_t));
+        }
+        return;
+    }
 
     if (w_count <= 288U) {
         pad_w = 288U;
@@ -1082,6 +1098,7 @@ OHQC_NOINLINE void ohqc_poly_mul_mod_purec(
     ohqc_secure_wipe(b_pad, pad_w * sizeof(uint64_t));
     ohqc_secure_wipe(prod, 2U * pad_w * sizeof(uint64_t));
     ohqc_secure_wipe(ws, ws_words * sizeof(uint64_t));
+    ohqc_wipe_leaf_stack();
 }
 
 /* =========================================================================
@@ -1776,18 +1793,13 @@ static void keyed_shake256_acc_eval(
 }
 
 static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_kem_stack(void) {
-    volatile uint64_t frame[1536];
-    size_t i;
+    uint64_t frame[4096];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
-#endif
-    for (i = 0U; i < 1536U; i++) {
-        frame[i] = 0ULL;
-    }
-#if defined(__GNUC__) || defined(__clang__)
+    memset(frame, 0, sizeof(frame));
     __asm__ __volatile__("" : : "r"(frame), "r"(fp) : "memory");
 #else
-    ohqc_compiler_barrier();
+    ohqc_secure_wipe(frame, sizeof(frame));
 #endif
 }
 
@@ -1864,6 +1876,7 @@ static OHQC_NOINLINE void encrypt_from_seed_core(
     ohqc_secure_wipe(tmp_poly, p->w * sizeof(uint64_t));
     ohqc_secure_wipe(r2_bytes, p->u_bytes);
     ohqc_secure_wipe(mp, sizeof(mp));
+    ohqc_wipe_leaf_stack();
 }
 
 static OHQC_NOINLINE void sk_expand_core(
@@ -1898,13 +1911,17 @@ static OHQC_NOINLINE void sk_expand_core(
     spans[0].len = sizeof(tag_skseed) - 1U;
     hash_tagged_spans(sk_seed, 32U, spans, 3U);
 
-    spans[0].ptr = tag_z;
-    spans[0].len = sizeof(tag_z) - 1U;
-    hash_tagged_spans(z_out, 32U, spans, 3U);
+    if (z_out != NULL) {
+        spans[0].ptr = tag_z;
+        spans[0].len = sizeof(tag_z) - 1U;
+        hash_tagged_spans(z_out, 32U, spans, 3U);
+    }
 
-    spans[0].ptr = tag_blind;
-    spans[0].len = sizeof(tag_blind) - 1U;
-    hash_tagged_spans(blind_seed_out, 32U, spans, 3U);
+    if (blind_seed_out != NULL) {
+        spans[0].ptr = tag_blind;
+        spans[0].len = sizeof(tag_blind) - 1U;
+        hash_tagged_spans(blind_seed_out, 32U, spans, 3U);
+    }
 
     expand_h_poly(h_out, seed_pk, p);
 
@@ -1922,14 +1939,17 @@ static OHQC_NOINLINE void sk_expand_core(
     memcpy(pk_bytes_out, seed_pk, 32U);
     pack_poly_n(pk_bytes_out + 32U, s_out, p->w, p->u_bytes);
 
-    spans[0].ptr = tag_pkdig;
-    spans[0].len = sizeof(tag_pkdig) - 1U;
-    spans[1].ptr = pk_bytes_out;
-    spans[1].len = p->pk_bytes;
-    hash_tagged_spans(pk_digest_out, 32U, spans, 2U);
+    if (pk_digest_out != NULL) {
+        spans[0].ptr = tag_pkdig;
+        spans[0].len = sizeof(tag_pkdig) - 1U;
+        spans[1].ptr = pk_bytes_out;
+        spans[1].len = p->pk_bytes;
+        hash_tagged_spans(pk_digest_out, 32U, spans, 2U);
+    }
 
     ohqc_secure_wipe(seed_pk, sizeof(seed_pk));
     ohqc_secure_wipe(sk_seed, sizeof(sk_seed));
+    ohqc_wipe_leaf_stack();
 }
 
 static int pk_parse_core(
@@ -2159,6 +2179,7 @@ static OHQC_NOINLINE void decaps_core(
     ohqc_secure_wipe(kmac_tag_p, sizeof(kmac_tag_p));
     ohqc_secure_wipe(k_real, sizeof(k_real));
     ohqc_secure_wipe(k_rej, sizeof(k_rej));
+    ohqc_wipe_kem_stack();
 }
 
 /* =========================================================================
@@ -2197,14 +2218,22 @@ static OHQC_NOINLINE void decaps_core(
         uint8_t pk[OHQC##LVL##_PUBLIC_KEY_SIZE], \
         uint8_t dk_seed[32], \
         const uint8_t seed[32]) { \
-        SK_T sk; \
+        uint64_t h_poly[OHQC##LVL##_WORDS]; \
+        uint64_t s_poly[OHQC##LVL##_WORDS]; \
+        uint64_t x_poly[OHQC##LVL##_WORDS]; \
+        uint64_t y_poly[OHQC##LVL##_WORDS]; \
+        uint8_t seed_copy[32]; \
         if (pk == NULL || dk_seed == NULL || seed == NULL) { \
             return -1; \
         } \
-        memcpy(dk_seed, seed, 32U); \
-        sk_expand_core(sk.h, sk.s, sk.x, sk.y, sk.pk_bytes, sk.pk_digest, sk.z, sk.blind_seed, dk_seed, &(PARAMS)); \
-        memcpy(pk, sk.pk_bytes, OHQC##LVL##_PUBLIC_KEY_SIZE); \
-        ohqc_secure_wipe(&sk, sizeof(sk)); \
+        memcpy(seed_copy, seed, 32U); \
+        sk_expand_core(h_poly, s_poly, x_poly, y_poly, pk, NULL, NULL, NULL, seed_copy, &(PARAMS)); \
+        memcpy(dk_seed, seed_copy, 32U); \
+        ohqc_secure_wipe(seed_copy, sizeof(seed_copy)); \
+        ohqc_secure_wipe(h_poly, sizeof(h_poly)); \
+        ohqc_secure_wipe(s_poly, sizeof(s_poly)); \
+        ohqc_secure_wipe(x_poly, sizeof(x_poly)); \
+        ohqc_secure_wipe(y_poly, sizeof(y_poly)); \
         ohqc_wipe_kem_stack(); \
         ohqc_clobber_scratch_regs(); \
         return 0; \
