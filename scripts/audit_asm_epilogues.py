@@ -7,7 +7,7 @@ Microsoft MASM/ARMASM64 (msvc/ohqc_amd64.asm, msvc/ohqc_arm64.asm),
 and compiled ELF/COFF object files (.o / .obj).
 
 Verifies:
-1. Complete function inventory across all 30 x86-64 and 10 ARM64 assembly kernels.
+1. Complete function inventory across all 30 x86-64 and 11 ARM64 assembly kernels.
 2. Epilogue register zeroization (100% of touched vector, opmask, and volatile GPRs wiped before RET).
 3. Zero legacy-SSE instructions inside VEX/EVEX functions (no AVX-SSE transition penalties).
 4. Zero 0x62 EVEX instruction bytes in any non-AVX-512 kernel (avx2, sse41, ssse3, pclmul, gpr_amd64).
@@ -87,6 +87,7 @@ EXPECTED_ARM64_KERNELS = [
     "ohqc_origami_absorb_arm64",
     "ohqc_origami_counter_xor_arm64",
     "ohqc_scatter_support_arm64",
+    "ohqc_scatter_butterfly_arm64",
     "ohqc_gf256_mul_acc_neon",
     "ohqc_gf256_rs_encode_neon",
     "ohqc_fht128_decode_arm64",

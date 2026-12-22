@@ -1144,6 +1144,164 @@ static void test_api_guards_and_internal_edges(void) {
 }
 
 /* =========================================================================
+ * 2b. Adversarial & Boundary Unit Tests for Coalesced Monotone Butterfly Scatter
+ * ========================================================================= */
+
+static void ref_scatter_direct_sweep(
+    uint64_t *words_out, size_t w_start, size_t w_count,
+    const uint32_t *w_idx, const uint64_t *bit_masks, size_t omega) {
+    size_t i, k;
+    for (i = 0U; i < w_count; i++) {
+        uint32_t w = (uint32_t)(w_start + i);
+        uint64_t acc = 0ULL;
+        for (k = 0U; k < omega; k++) {
+            if (w_idx[k] == w) {
+                acc |= bit_masks[k];
+            }
+        }
+        words_out[i] = acc;
+    }
+}
+
+static void sort_u32_simple(uint32_t *a, size_t n) {
+    size_t i, j;
+    for (i = 0U; i < n; i++) {
+        for (j = i + 1U; j < n; j++) {
+            if (a[i] > a[j]) {
+                uint32_t t = a[i];
+                a[i] = a[j];
+                a[j] = t;
+            }
+        }
+    }
+}
+
+static void verify_scatter_case(
+    const char *label, size_t w_count,
+    const uint32_t *w_idx, const uint64_t *bit_masks, size_t omega) {
+    uint64_t want[1032];
+    uint64_t got[1032];
+
+    ref_scatter_direct_sweep(want, 0U, w_count, w_idx, bit_masks, omega);
+
+    memset(got, 0xA5, w_count * sizeof(uint64_t));
+    ohqc_scatter_support_purec(got, 0U, w_count, w_idx, bit_masks, omega);
+    check_true(label, memcmp(got, want, w_count * sizeof(uint64_t)) == 0);
+
+    memset(got, 0x5A, w_count * sizeof(uint64_t));
+    ohqc_dispatch_scatter_support(got, w_count, w_idx, bit_masks, omega);
+    check_true(label, memcmp(got, want, w_count * sizeof(uint64_t)) == 0);
+}
+
+static void test_scatter_support_butterfly_adversarial(void) {
+    static const size_t w_sizes[] = {
+        1U, 3U, 4U, 15U, 16U, 31U, 32U, 33U,
+        277U, 511U, 512U, 513U, 561U, 901U, 1024U, 1025U
+    };
+    static const struct {
+        size_t n_bits;
+        size_t w_count;
+        size_t omegas[6];
+        size_t n_omegas;
+    } dims[3] = {
+        {17669U, 277U, {66U, 67U, 75U, 76U, 0U, 0U}, 4U},
+        {35851U, 561U, {100U, 101U, 114U, 0U, 0U, 0U}, 3U},
+        {57637U, 901U, {131U, 132U, 149U, 150U, 256U, 260U}, 6U}
+    };
+    uint32_t w_idx[264];
+    uint64_t bm[264];
+    uint32_t pos[264];
+    uint64_t tail_want[16];
+    uint64_t tail_got[16];
+    uint64_t rng = 0x243F6A8885A308D3ULL;
+    size_t s, b, k, j, trial;
+
+    /* 1. Boundary word counts, empty omega, bit 0 of word 0, top bit of w_count-1, 64-way word collision */
+    for (s = 0U; s < sizeof(w_sizes) / sizeof(w_sizes[0]); s++) {
+        size_t wc = w_sizes[s];
+        uint32_t mid = (uint32_t)(wc / 2U);
+
+        verify_scatter_case("scatter empty omega", wc, NULL, NULL, 0U);
+
+        w_idx[0] = 0U;
+        bm[0] = 1ULL;
+        verify_scatter_case("scatter bit0 word0", wc, w_idx, bm, 1U);
+
+        w_idx[0] = (uint32_t)(wc - 1U);
+        bm[0] = 1ULL << 63U;
+        verify_scatter_case("scatter topbit lastword", wc, w_idx, bm, 1U);
+
+        w_idx[0] = 0U;
+        bm[0] = 1ULL;
+        for (b = 0U; b < 64U; b++) {
+            w_idx[1U + b] = mid;
+            bm[1U + b] = 1ULL << (unsigned int)b;
+        }
+        w_idx[65] = (uint32_t)(wc - 1U);
+        bm[65] = 1ULL << 63U;
+        verify_scatter_case("scatter extremes + 64-way collision", wc, w_idx, bm, 66U);
+    }
+
+    /* 2. All 150 support bits colliding in a single word (0, 255, 256, mid, w_count-1) + non-zero w_start tail */
+    for (s = 0U; s < 3U; s++) {
+        size_t wc = dims[s].w_count;
+        uint32_t targets[5];
+        targets[0] = 0U;
+        targets[1] = 255U;
+        targets[2] = 256U;
+        targets[3] = (uint32_t)(wc / 2U);
+        targets[4] = (uint32_t)(wc - 1U);
+        for (j = 0U; j < 5U; j++) {
+            for (k = 0U; k < 150U; k++) {
+                w_idx[k] = targets[j];
+                bm[k] = 1ULL << (unsigned int)(k & 63U);
+            }
+            verify_scatter_case("scatter 150-way single-word collision", wc, w_idx, bm, 150U);
+        }
+
+        /* Explicit non-zero w_start tail window check for SIMD tail dispatch */
+        for (k = 0U; k < 16U; k++) {
+            w_idx[k] = (uint32_t)(wc - 16U + k);
+            bm[k] = 0x8000000000000001ULL ^ ((uint64_t)(k + 1U) << 17U);
+        }
+        ref_scatter_direct_sweep(tail_want, wc - 13U, 13U, w_idx, bm, 16U);
+        memset(tail_got, 0xCC, sizeof(tail_got));
+        ohqc_scatter_support_purec(tail_got, wc - 13U, 13U, w_idx, bm, 16U);
+        check_true("scatter non-zero w_start tail",
+                   memcmp(tail_got, tail_want, 13U * sizeof(uint64_t)) == 0);
+    }
+
+    /* 3. 500 random sorted vectors across OHQC-1/3/5 dimensions against reference direct sweep */
+    for (trial = 0U; trial < 500U; trial++) {
+        size_t d_idx = trial % 3U;
+        size_t nb = dims[d_idx].n_bits;
+        size_t wc = dims[d_idx].w_count;
+        size_t om = dims[d_idx].omegas[(trial / 3U) % dims[d_idx].n_omegas];
+        for (k = 0U; k < om; k++) {
+            uint32_t m = (uint32_t)(nb - om + k);
+            uint32_t r;
+            rng ^= rng << 13U;
+            rng ^= rng >> 7U;
+            rng ^= rng << 17U;
+            r = (uint32_t)(rng % (uint64_t)(m + 1U));
+            for (j = 0U; j < k; j++) {
+                if (pos[j] == r) {
+                    r = m;
+                    break;
+                }
+            }
+            pos[k] = r;
+        }
+        sort_u32_simple(pos, om);
+        for (k = 0U; k < om; k++) {
+            w_idx[k] = pos[k] >> 6U;
+            bm[k] = 1ULL << (unsigned int)(pos[k] & 63U);
+        }
+        verify_scatter_case("scatter 500 random sorted parity", wc, w_idx, bm, om);
+    }
+}
+
+/* =========================================================================
  * 3. Pairwise Cross-Tier Parity Matrix
  * ========================================================================= */
 
@@ -1703,11 +1861,11 @@ int main(int argc, char **argv) {
     }
 
     /* 1. Version & Tier Introspection Checks */
-    check_true("ohqc_version == 0.1.2", strcmp(ohqc_version(), "0.1.2") == 0);
-    check_true("OHQC_VERSION == 0.1.2", strcmp(OHQC_VERSION, "0.1.2") == 0);
+    check_true("ohqc_version == 0.1.3", strcmp(ohqc_version(), "0.1.3") == 0);
+    check_true("OHQC_VERSION == 0.1.3", strcmp(OHQC_VERSION, "0.1.3") == 0);
     check_true("OHQC_VERSION_MAJOR == 0", OHQC_VERSION_MAJOR == 0);
     check_true("OHQC_VERSION_MINOR == 1", OHQC_VERSION_MINOR == 1);
-    check_true("OHQC_VERSION_PATCH == 2", OHQC_VERSION_PATCH == 2);
+    check_true("OHQC_VERSION_PATCH == 3", OHQC_VERSION_PATCH == 3);
 
     num_avail = ohqc_available_tiers(avail, 8U);
     check_true("ohqc_available_tiers >= 1", num_avail >= 1U && ohqc_available_tiers(NULL, 0U) == num_avail);
@@ -1765,6 +1923,7 @@ int main(int argc, char **argv) {
         test_primitives_and_codecs();
         test_kem_kats_and_wrappers();
         test_api_guards_and_internal_edges();
+        test_scatter_support_butterfly_adversarial();
         printf("OK\n");
     }
 

@@ -695,6 +695,242 @@ OHQC_FUNC_START(ohqc_scatter_support_arm64)
     ret
 OHQC_FUNC_END(ohqc_scatter_support_arm64)
 
+OHQC_FUNC_START(ohqc_scatter_butterfly_arm64)
+    cmp x1, #0
+    b.le .Lbf_arm64_done
+    cmp x4, #3
+    b.lt .Lbf_arm64_done
+    cmp x5, #0
+    b.le .Lbf_arm64_done
+
+    eor v26.16b, v26.16b, v26.16b
+    eor v27.16b, v27.16b, v27.16b
+
+    mov x6, #1
+    lsl x6, x6, x4
+    add x7, x5, #3
+    lsr x7, x7, #2
+    lsl x7, x7, #2
+
+    sub x4, x4, #1
+.Lbf_arm64_stage_loop:
+    cmp x4, #2
+    b.lt .Lbf_arm64_stage1
+    mov x8, #1
+    lsl x8, x8, x4
+    lsl x9, x8, #1
+    mov x17, #1
+    lsl x17, x17, #31
+    orr x17, x17, x8
+    dup v24.4s, w8
+    dup v25.4s, w17
+
+    cmp x8, x5
+    csel x10, x7, x8, ge
+    lsr x10, x10, #2
+
+    mov x11, #0
+.Lbf_arm64_base_loop:
+    add x12, x3, x11, lsl #2
+    add x13, x12, x8, lsl #2
+    add x14, x2, x11, lsl #3
+    add x15, x14, x8, lsl #3
+    mov x16, x10
+    cmp x16, #0
+    b.le .Lbf_arm64_next_base
+
+.Lbf_arm64_vec4_loop:
+    ld1 { v0.4s }, [x12]
+    ld1 { v1.4s }, [x13]
+    cmtst v2.4s, v0.4s, v24.4s
+    and v3.16b, v1.16b, v25.16b
+    cmeq v3.4s, v3.4s, v26.4s
+    orr v2.16b, v2.16b, v3.16b
+    eor v4.16b, v0.16b, v1.16b
+    and v4.16b, v4.16b, v2.16b
+    eor v0.16b, v0.16b, v4.16b
+    eor v1.16b, v1.16b, v4.16b
+    st1 { v0.4s }, [x12], #16
+    st1 { v1.4s }, [x13], #16
+
+    zip1 v16.4s, v2.4s, v2.4s
+    zip2 v17.4s, v2.4s, v2.4s
+    ld1 { v18.2d, v19.2d }, [x14]
+    ld1 { v20.2d, v21.2d }, [x15]
+    eor v22.16b, v18.16b, v20.16b
+    eor v23.16b, v19.16b, v21.16b
+    and v22.16b, v22.16b, v16.16b
+    and v23.16b, v23.16b, v17.16b
+    eor v18.16b, v18.16b, v22.16b
+    eor v20.16b, v20.16b, v22.16b
+    eor v19.16b, v19.16b, v23.16b
+    eor v21.16b, v21.16b, v23.16b
+    st1 { v18.2d, v19.2d }, [x14], #32
+    st1 { v20.2d, v21.2d }, [x15], #32
+
+    subs x16, x16, #1
+    b.ne .Lbf_arm64_vec4_loop
+
+.Lbf_arm64_next_base:
+    add x11, x11, x9
+    cmp x11, x6
+    b.lo .Lbf_arm64_base_loop
+    sub x4, x4, #1
+    b .Lbf_arm64_stage_loop
+
+.Lbf_arm64_stage1:
+    mov x8, #2
+    mov x17, #1
+    lsl x17, x17, #31
+    orr x17, x17, x8
+    dup v24.4s, w8
+    dup v25.4s, w17
+    mov x12, x3
+    mov x14, x2
+    lsr x16, x6, #2
+
+.Lbf_arm64_s1_loop:
+    ld1 { v0.4s }, [x12]
+    ext v1.16b, v0.16b, v0.16b, #8
+    cmtst v2.4s, v0.4s, v24.4s
+    and v3.16b, v1.16b, v25.16b
+    cmeq v3.4s, v3.4s, v26.4s
+    orr v2.16b, v2.16b, v3.16b
+    zip1 v2.2d, v2.2d, v2.2d
+    eor v4.16b, v0.16b, v1.16b
+    and v4.16b, v4.16b, v2.16b
+    eor v0.16b, v0.16b, v4.16b
+    st1 { v0.4s }, [x12], #16
+
+    zip1 v16.4s, v2.4s, v2.4s
+    ld1 { v18.2d, v19.2d }, [x14]
+    eor v20.16b, v18.16b, v19.16b
+    and v20.16b, v20.16b, v16.16b
+    eor v18.16b, v18.16b, v20.16b
+    eor v19.16b, v19.16b, v20.16b
+    st1 { v18.2d, v19.2d }, [x14], #32
+
+    subs x16, x16, #1
+    b.ne .Lbf_arm64_s1_loop
+
+    mov x8, #1
+    mov x17, #1
+    lsl x17, x17, #31
+    orr x17, x17, x8
+    dup v24.4s, w8
+    dup v25.4s, w17
+    mov x12, x3
+    mov x14, x2
+    lsr x16, x6, #3
+
+.Lbf_arm64_s0_loop:
+    ld1 { v4.4s, v5.4s }, [x12]
+    st1 { v26.4s, v27.4s }, [x12], #32
+    uzp1 v0.4s, v4.4s, v5.4s
+    uzp2 v1.4s, v4.4s, v5.4s
+    cmtst v2.4s, v0.4s, v24.4s
+    and v3.16b, v1.16b, v25.16b
+    cmeq v3.4s, v3.4s, v26.4s
+    orr v2.16b, v2.16b, v3.16b
+    zip1 v16.4s, v2.4s, v2.4s
+    zip2 v17.4s, v2.4s, v2.4s
+
+    ld1 { v20.2d, v21.2d }, [x14]
+    uzp1 v18.2d, v20.2d, v21.2d
+    uzp2 v19.2d, v20.2d, v21.2d
+    eor v22.16b, v18.16b, v19.16b
+    and v22.16b, v22.16b, v16.16b
+    eor v18.16b, v18.16b, v22.16b
+    eor v19.16b, v19.16b, v22.16b
+    zip1 v20.2d, v18.2d, v19.2d
+    zip2 v21.2d, v18.2d, v19.2d
+    st1 { v20.2d, v21.2d }, [x14], #32
+
+    ld1 { v20.2d, v21.2d }, [x14]
+    uzp1 v18.2d, v20.2d, v21.2d
+    uzp2 v19.2d, v20.2d, v21.2d
+    eor v22.16b, v18.16b, v19.16b
+    and v22.16b, v22.16b, v17.16b
+    eor v18.16b, v18.16b, v22.16b
+    eor v19.16b, v19.16b, v22.16b
+    zip1 v20.2d, v18.2d, v19.2d
+    zip2 v21.2d, v18.2d, v19.2d
+    st1 { v20.2d, v21.2d }, [x14], #32
+
+    subs x16, x16, #1
+    b.ne .Lbf_arm64_s0_loop
+
+    mov x14, x2
+    mov x15, x0
+    mov x16, x1
+.Lbf_arm64_copy8:
+    cmp x16, #8
+    b.lo .Lbf_arm64_copy2
+    ld1 { v0.16b, v1.16b, v2.16b, v3.16b }, [x14], #64
+    st1 { v0.16b, v1.16b, v2.16b, v3.16b }, [x15], #64
+    sub x16, x16, #8
+    b .Lbf_arm64_copy8
+.Lbf_arm64_copy2:
+    cmp x16, #2
+    b.lo .Lbf_arm64_copy1
+    ld1 { v0.16b }, [x14], #16
+    st1 { v0.16b }, [x15], #16
+    sub x16, x16, #2
+    b .Lbf_arm64_copy2
+.Lbf_arm64_copy1:
+    cbz x16, .Lbf_arm64_wipe_mask
+    ldr x17, [x14]
+    str x17, [x15]
+
+.Lbf_arm64_wipe_mask:
+    mov x14, x2
+    lsr x16, x6, #3
+.Lbf_arm64_wipe_mask_loop:
+    st1 { v26.16b, v27.16b }, [x14], #32
+    st1 { v26.16b, v27.16b }, [x14], #32
+    subs x16, x16, #1
+    b.ne .Lbf_arm64_wipe_mask_loop
+
+.Lbf_arm64_done:
+    eor v0.16b, v0.16b, v0.16b
+    eor v1.16b, v1.16b, v1.16b
+    eor v2.16b, v2.16b, v2.16b
+    eor v3.16b, v3.16b, v3.16b
+    eor v4.16b, v4.16b, v4.16b
+    eor v5.16b, v5.16b, v5.16b
+    eor v16.16b, v16.16b, v16.16b
+    eor v17.16b, v17.16b, v17.16b
+    eor v18.16b, v18.16b, v18.16b
+    eor v19.16b, v19.16b, v19.16b
+    eor v20.16b, v20.16b, v20.16b
+    eor v21.16b, v21.16b, v21.16b
+    eor v22.16b, v22.16b, v22.16b
+    eor v23.16b, v23.16b, v23.16b
+    eor v24.16b, v24.16b, v24.16b
+    eor v25.16b, v25.16b, v25.16b
+    eor v26.16b, v26.16b, v26.16b
+    eor v27.16b, v27.16b, v27.16b
+    mov x0, xzr
+    mov x1, xzr
+    mov x2, xzr
+    mov x3, xzr
+    mov x4, xzr
+    mov x5, xzr
+    mov x6, xzr
+    mov x7, xzr
+    mov x8, xzr
+    mov x9, xzr
+    mov x10, xzr
+    mov x11, xzr
+    mov x12, xzr
+    mov x13, xzr
+    mov x14, xzr
+    mov x15, xzr
+    mov x16, xzr
+    mov x17, xzr
+    ret
+OHQC_FUNC_END(ohqc_scatter_butterfly_arm64)
+
 OHQC_FUNC_START(ohqc_gf256_mul_acc_neon)
     dup v2.16b, w2
     ld1 { v16.16b, v17.16b, v18.16b, v19.16b }, [x4]

@@ -135,6 +135,7 @@ void ohqc_keccak_f1600_purec(uint64_t state[25]) {
         25U, 43U, 62U, 18U, 39U, 61U, 20U, 44U
     };
 
+    static const uint8_t mod5[10] = {0U, 1U, 2U, 3U, 4U, 0U, 1U, 2U, 3U, 4U};
     uint64_t bc[5];
     uint64_t t;
     size_t rnd, i, j;
@@ -145,7 +146,7 @@ void ohqc_keccak_f1600_purec(uint64_t state[25]) {
             bc[i] = state[i] ^ state[i + 5U] ^ state[i + 10U] ^ state[i + 15U] ^ state[i + 20U];
         }
         for (i = 0U; i < 5U; i++) {
-            t = bc[(i + 4U) % 5U] ^ ohqc_rotl64(bc[(i + 1U) % 5U], 1U);
+            t = bc[mod5[i + 4U]] ^ ohqc_rotl64(bc[mod5[i + 1U]], 1U);
             for (j = 0U; j < 25U; j += 5U) {
                 state[j + i] ^= t;
             }
@@ -166,7 +167,7 @@ void ohqc_keccak_f1600_purec(uint64_t state[25]) {
                 bc[i] = state[j + i];
             }
             for (i = 0U; i < 5U; i++) {
-                state[j + i] ^= (~bc[(i + 1U) % 5U]) & bc[(i + 2U) % 5U];
+                state[j + i] ^= (~bc[mod5[i + 1U]]) & bc[mod5[i + 2U]];
             }
         }
 
@@ -989,7 +990,7 @@ static void poly_mul_karatsuba_ct( /* NOLINT(misc-no-recursion) */
 
     /* 3-way Karatsuba: n = 3 * m (960, 288, 96), uses 10*m words at ws[0..10*m-1] */
     {
-        size_t m = n / 3U;
+        size_t m = (size_t)(((uint64_t)n * 0x55555556ULL) >> 32U);
         uint64_t *sa = ws;
         uint64_t *sb = ws + m;
         uint64_t *d0 = ws + 2U * m;
@@ -1047,7 +1048,7 @@ static void poly_mul_karatsuba_ct( /* NOLINT(misc-no-recursion) */
 }
 
 static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_leaf_stack(void) {
-    uint64_t frame[1152];
+    uint64_t frame[2560];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
     memset(frame, 0, sizeof(frame));
@@ -1150,7 +1151,7 @@ uint8_t ohqc_gf256_inv(uint8_t a) {
 static uint8_t gf256_pow_alpha_pub(size_t exp) {
     uint8_t r = 1U;
     uint8_t base = 0x03U;
-    size_t e = exp % 255U;
+    size_t e = exp;
     while (e > 0U) {
         if ((e & 1U) != 0U) {
             r = gf256_mul_ct(r, base);
@@ -1278,7 +1279,7 @@ uint32_t ohqc_rs_decode_ct_purec(
     deg_ok = (uint32_t)(1ULL ^ ohqc_ct_lt64((uint64_t)delta, (uint64_t)l_deg));
 
     for (u = 0U; u < n1; u++) {
-        uint8_t x_inv = gf256_pow_alpha_pub((255U - (u % 255U)) % 255U);
+        uint8_t x_inv = gf256_pow_alpha_pub((u == 0U) ? 0U : (255U - u));
         uint8_t eval_c = 0U;
         uint8_t num = 0U;
         uint8_t x_inv_sq = gf256_sq_ct(x_inv);
@@ -1472,7 +1473,18 @@ static inline uint64_t ct_single_bit64(uint32_t bit_pos) {
     return v;
 }
 
-void ohqc_scatter_support_purec(
+OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_scatter_spill_stack(void) {
+    uint64_t frame[256];
+#if defined(__GNUC__) || defined(__clang__)
+    const void *fp = __builtin_frame_address(0);
+    memset(frame, 0, sizeof(frame));
+    __asm__ __volatile__("" : : "r"(frame), "r"(fp) : "memory");
+#else
+    ohqc_secure_wipe(frame, sizeof(frame));
+#endif
+}
+
+static OHQC_NOINLINE void scatter_direct_sweep_purec(
     uint64_t *words_out, size_t w_start, size_t w_count,
     const uint32_t *w_idx, const uint64_t *bit_masks, size_t omega) {
     size_t i = 0U;
@@ -1491,14 +1503,10 @@ void ohqc_scatter_support_purec(
         for (k = 0U; k < omega; k++) {
             uint32_t idx = w_idx[k];
             uint64_t bm = bit_masks[k];
-            uint32_t d0 = w0 ^ idx;
-            uint32_t d1 = w1 ^ idx;
-            uint32_t d2 = w2 ^ idx;
-            uint32_t d3 = w3 ^ idx;
-            uint64_t m0 = 0ULL - (uint64_t)(1U & (~(d0 | (0U - d0)) >> 31U));
-            uint64_t m1 = 0ULL - (uint64_t)(1U & (~(d1 | (0U - d1)) >> 31U));
-            uint64_t m2 = 0ULL - (uint64_t)(1U & (~(d2 | (0U - d2)) >> 31U));
-            uint64_t m3 = 0ULL - (uint64_t)(1U & (~(d3 | (0U - d3)) >> 31U));
+            uint64_t m0 = ohqc_ct_mask_u64(ohqc_ct_eq_u32(w0, idx));
+            uint64_t m1 = ohqc_ct_mask_u64(ohqc_ct_eq_u32(w1, idx));
+            uint64_t m2 = ohqc_ct_mask_u64(ohqc_ct_eq_u32(w2, idx));
+            uint64_t m3 = ohqc_ct_mask_u64(ohqc_ct_eq_u32(w3, idx));
             acc0 |= bm & m0;
             acc1 |= bm & m1;
             acc2 |= bm & m2;
@@ -1514,12 +1522,148 @@ void ohqc_scatter_support_purec(
         uint32_t w = (uint32_t)(w_start + i);
         uint64_t acc = 0ULL;
         for (k = 0U; k < omega; k++) {
-            uint32_t diff = w ^ w_idx[k];
-            uint64_t eq_mask = 0ULL - (uint64_t)(1U & (~(diff | (0U - diff)) >> 31U));
+            uint64_t eq_mask = ohqc_ct_mask_u64(ohqc_ct_eq_u32(w, w_idx[k]));
             acc |= bit_masks[k] & eq_mask;
         }
         words_out[i] = acc;
     }
+}
+
+OHQC_NOINLINE void ohqc_scatter_coalesce_compact_ct(
+    uint64_t *bf_mask, uint32_t *bf_tag, uint32_t *dist,
+    const uint32_t *w_idx, const uint64_t *bit_masks,
+    size_t omega, size_t net_n) {
+    size_t k, b, j;
+    uint32_t holes = 0U;
+
+    for (k = 0U; k < omega; k++) {
+        bf_tag[k] = w_idx[k];
+        bf_mask[k] = bit_masks[k];
+    }
+
+    /* 1. Backward adjacent-word coalescing (k = omega - 1 down to 1). */
+    for (k = omega - 1U; k > 0U; k--) {
+        uint32_t eq = ohqc_ct_eq_u32(bf_tag[k], bf_tag[k - 1U]);
+        uint64_t m64 = ohqc_ct_mask_u64(eq);
+        uint32_t m32 = (uint32_t)m64;
+        bf_mask[k - 1U] |= bf_mask[k] & m64;
+        bf_mask[k] &= ~m64;
+        bf_tag[k] = (bf_tag[k] & ~m32) | (OHQC_BF_INVALID & m32);
+    }
+
+    /* 2. Prefix hole count and LSB-first barrel stream compaction. */
+    for (k = 0U; k < omega; k++) {
+        uint32_t inv = bf_tag[k] >> 31U;
+        uint32_t val_mask = (uint32_t)ohqc_ct_mask_u64(inv ^ 1U);
+        dist[k] = holes & val_mask;
+        holes += inv;
+    }
+    for (b = 0U; ((size_t)1U << b) < omega; b++) {
+        unsigned int sh = (unsigned int)(b & 31U);
+        size_t step = (size_t)1U << sh;
+        uint32_t step32 = (uint32_t)step;
+        for (j = 0U; j + step < omega; j++) {
+            uint64_t m64 = ohqc_ct_mask_u64((dist[j + step] >> sh) & 1U);
+            uint32_t m32 = (uint32_t)m64;
+            bf_tag[j] = (bf_tag[j] & ~m32) | (bf_tag[j + step] & m32);
+            bf_mask[j] = (bf_mask[j] & ~m64) | (bf_mask[j + step] & m64);
+            dist[j] = (dist[j] & ~m32) | ((dist[j + step] ^ step32) & m32);
+            bf_tag[j + step] = (bf_tag[j + step] & ~m32) | (OHQC_BF_INVALID & m32);
+            bf_mask[j + step] &= ~m64;
+            dist[j + step] &= ~m32;
+        }
+    }
+
+    for (k = omega; k < net_n; k++) {
+        bf_tag[k] = OHQC_BF_INVALID;
+        bf_mask[k] = 0ULL;
+    }
+    ohqc_secure_wipe(dist, omega * sizeof(uint32_t));
+}
+
+static OHQC_NOINLINE void scatter_butterfly_expand_purec(
+    uint64_t *words_out, size_t w_count, size_t omega,
+    size_t log_n, size_t net_n, uint64_t *bf_mask, uint32_t *bf_tag) {
+    size_t b, base, j;
+
+    /* 3. MSB-to-LSB Nassimi-Sahni monotone butterfly expansion. */
+    for (b = log_n; b > 0U; b--) {
+        unsigned int s = (unsigned int)((b - 1U) & 31U);
+        size_t half = (size_t)1U << s;
+        size_t step = half << 1U;
+        if (half >= omega) {
+            for (base = 0U; base < net_n; base += step) {
+                for (j = base; j < base + omega; j++) {
+                    size_t u = j + half;
+                    uint32_t tj = bf_tag[j];
+                    uint64_t mj = bf_mask[j];
+                    uint64_t m64 = ohqc_ct_mask_u64((tj >> s) & 1U);
+                    uint32_t m32 = (uint32_t)m64;
+                    bf_tag[u] = (OHQC_BF_INVALID & ~m32) | (tj & m32);
+                    bf_mask[u] = mj & m64;
+                    bf_tag[j] = (tj & ~m32) | (OHQC_BF_INVALID & m32);
+                    bf_mask[j] = mj & ~m64;
+                }
+            }
+        } else {
+            for (base = 0U; base < net_n; base += step) {
+                for (j = base; j < base + half; j++) {
+                    size_t u = j + half;
+                    uint32_t tj = bf_tag[j];
+                    uint32_t tu = bf_tag[u];
+                    uint32_t sw = ((tj >> s) | ~((tu >> 31U) | (tu >> s))) & 1U;
+                    uint64_t m64 = ohqc_ct_mask_u64(sw);
+                    uint32_t m32 = (uint32_t)m64;
+                    uint32_t dt = (tj ^ tu) & m32;
+                    uint64_t dm = (bf_mask[j] ^ bf_mask[u]) & m64;
+                    bf_tag[j] = tj ^ dt;
+                    bf_tag[u] = tu ^ dt;
+                    bf_mask[j] ^= dm;
+                    bf_mask[u] ^= dm;
+                }
+            }
+        }
+    }
+
+    memcpy(words_out, bf_mask, w_count * sizeof(uint64_t));
+}
+
+/*
+ * Constant-time fixed-weight support scatter into words_out[0..w_count-1].
+ * Requires w_idx[0..omega-1] sorted in non-decreasing order with
+ * w_idx[k] < w_start + w_count (guaranteed by batcher_sort_u32_ct).
+ */
+void ohqc_scatter_support_purec(
+    uint64_t *words_out, size_t w_start, size_t w_count,
+    const uint32_t *w_idx, const uint64_t *bit_masks, size_t omega) {
+    uint64_t bf_mask[1024];
+    uint32_t bf_tag[1024];
+    uint32_t dist[256];
+    size_t log_n;
+    size_t net_n;
+
+    if (w_count == 0U) {
+        return;
+    }
+    if (omega == 0U) {
+        memset(words_out, 0, w_count * sizeof(uint64_t));
+        return;
+    }
+    if (w_start != 0U || w_count <= 32U || w_count > 1024U || omega > 256U) {
+        scatter_direct_sweep_purec(words_out, w_start, w_count, w_idx, bit_masks, omega);
+        ohqc_wipe_scatter_spill_stack();
+        return;
+    }
+
+    log_n = (w_count <= 512U) ? 9U : 10U;
+    net_n = (size_t)1U << log_n;
+
+    ohqc_scatter_coalesce_compact_ct(bf_mask, bf_tag, dist, w_idx, bit_masks, omega, net_n);
+    scatter_butterfly_expand_purec(words_out, w_count, omega, log_n, net_n, bf_mask, bf_tag);
+
+    ohqc_secure_wipe(bf_mask, net_n * sizeof(uint64_t));
+    ohqc_secure_wipe(bf_tag, net_n * sizeof(uint32_t));
+    ohqc_wipe_scatter_spill_stack();
 }
 
 static OHQC_NOINLINE void sample_fixed_weight_ct_spans(
@@ -1542,11 +1686,9 @@ static OHQC_NOINLINE void sample_fixed_weight_ct_spans(
         uint32_t found = 0U;
         uint32_t mask;
         for (j = 0U; j < k; j++) {
-            uint32_t diff = r ^ pos[j];
-            uint32_t eq = 1U & (~(diff | (0U - diff)) >> 31U);
-            found |= eq;
+            found |= ohqc_ct_eq_u32(r, pos[j]);
         }
-        mask = 0U - found;
+        mask = (uint32_t)ohqc_ct_mask_u64(found);
         pos[k] = r ^ (mask & (r ^ m));
     }
 

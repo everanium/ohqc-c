@@ -24,11 +24,11 @@ Companion Go + Plan 9 Assembly reference library: **[`everanium/ohqc`](https://g
 
 | Macro | Value | Description |
 | :--- | :---: | :--- |
-| `OHQC_VERSION` | `"0.1.2"` | Null-terminated semantic version string |
-| `OHQC_VERSION_STRING` | `"0.1.2"` | Alias for `OHQC_VERSION` |
+| `OHQC_VERSION` | `"0.1.3"` | Null-terminated semantic version string |
+| `OHQC_VERSION_STRING` | `"0.1.3"` | Alias for `OHQC_VERSION` |
 | `OHQC_VERSION_MAJOR` | `0` | Major version number |
 | `OHQC_VERSION_MINOR` | `1` | Minor version number |
-| `OHQC_VERSION_PATCH` | `2` | Patch version number |
+| `OHQC_VERSION_PATCH` | `3` | Patch version number |
 | `OHQC_API` | platform-specific | Shared-library symbol export attribute (`__attribute__((visibility("default")))` or `__declspec(dllexport)`); `libohqc.so` exports strictly `ohqc*` symbols |
 
 #### 1.2 Parameter and Wire-Size Constants
@@ -76,7 +76,7 @@ Value-type structs (containing zero heap pointers; safe to allocate statically, 
 
 | Function | C Prototype (`ohqc.h`) | Description |
 | :--- | :--- | :--- |
-| `ohqc_version` | `const char *ohqc_version(void)` | Returns `"0.1.2"` |
+| `ohqc_version` | `const char *ohqc_version(void)` | Returns `"0.1.3"` |
 | `ohqc_tier` | `const char *ohqc_tier(void)` | Returns active dispatch tier name (`"avx512"`, `"avx2"`, `"pclmul"`, `"arm64"`, or `"purec"`) |
 | `ohqc_tier_code` | `ohqc_tier_t ohqc_tier_code(void)` | Returns active `ohqc_tier_t` value (`OHQC_TIER_PUREC`..`OHQC_TIER_ARM64`) |
 | `ohqc_available_tiers` | `size_t ohqc_available_tiers(const char **out, size_t max_out)` | Populates `out[0..count-1]` with supported tier names on the host CPU (up to `max_out` entries) and returns total supported tier count (safe with `out == NULL`) |
@@ -145,7 +145,7 @@ For `N` in `{1, 3, 5}`:
 | `pqclean/crypto_kem/ohqc-3/clean/` | `PQCLEAN_OHQC3_CLEAN` | `PQCLEAN_OHQC_3_CLEAN` | `"OHQC-3"` | 32 / 4,514 / 8,978 / 32 B |
 | `pqclean/crypto_kem/ohqc-5/clean/` | `PQCLEAN_OHQC5_CLEAN` | `PQCLEAN_OHQC_5_CLEAN` | `"OHQC-5"` | 32 / 7,237 / 14,421 / 32 B |
 
-Each `api.h` defines `_CRYPTO_SECRETKEYBYTES`, `_CRYPTO_PUBLICKEYBYTES`, `_CRYPTO_CIPHERTEXTBYTES`, `_CRYPTO_BYTES`, `_CRYPTO_ALGNAME`, `_CRYPTO_VERSION` (`"0.1.2"`), and 5 functions (`0` on success, `-1` on invalid public key):
+Each `api.h` defines `_CRYPTO_SECRETKEYBYTES`, `_CRYPTO_PUBLICKEYBYTES`, `_CRYPTO_CIPHERTEXTBYTES`, `_CRYPTO_BYTES`, `_CRYPTO_ALGNAME`, `_CRYPTO_VERSION` (`"0.1.3"`), and 5 functions (`0` on success, `-1` on invalid public key):
 ```c
 int <NS>_crypto_kem_keypair_derand(uint8_t *pk, uint8_t *sk, const uint8_t *coins);
 int <NS>_crypto_kem_keypair(uint8_t *pk, uint8_t *sk);
@@ -163,7 +163,7 @@ Define `PQCLEAN_HAS_RANDOMBYTES` when linking against PQClean's external `int ra
 | `supercop/crypto_kem/ohqc3/ref/` | `crypto_kem` | `ohqc3_{keygen,encaps,decaps_seed}` | 32 / 4,514 / 8,978 / 32 B |
 | `supercop/crypto_kem/ohqc5/ref/` | `crypto_kem` | `ohqc5_{keygen,encaps,decaps_seed}` | 32 / 7,237 / 14,421 / 32 B |
 
-Each `api.h` defines `CRYPTO_SECRETKEYBYTES`, `CRYPTO_PUBLICKEYBYTES`, `CRYPTO_CIPHERTEXTBYTES`, `CRYPTO_BYTES`, `CRYPTO_VERSION` (`"0.1.2"`), and:
+Each `api.h` defines `CRYPTO_SECRETKEYBYTES`, `CRYPTO_PUBLICKEYBYTES`, `CRYPTO_CIPHERTEXTBYTES`, `CRYPTO_BYTES`, `CRYPTO_VERSION` (`"0.1.3"`), and:
 ```c
 int crypto_kem_keypair(unsigned char *pk, unsigned char *sk);
 int crypto_kem_enc(unsigned char *c, unsigned char *k, const unsigned char *pk);

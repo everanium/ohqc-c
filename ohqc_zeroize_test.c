@@ -258,6 +258,11 @@ static uint32_t ohqc_active_simd_dump_mode(void) {
     "3:"
 #endif
 #elif defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
+#if !defined(__APPLE__) && !defined(_WIN32) && !defined(__ANDROID__) && !defined(__Fuchsia__)
+#define OHQC_ARM64_DUMP_X18 "str x18,      [x19, #272]\n\t"
+#else
+#define OHQC_ARM64_DUMP_X18 ""
+#endif
 #define OHQC_ARM64_DUMP_BODY \
     "stp x0,  x1,  [x19, #64]\n\t" \
     "stp x2,  x3,  [x19, #80]\n\t" \
@@ -268,6 +273,7 @@ static uint32_t ohqc_active_simd_dump_mode(void) {
     "stp x12, x13, [x19, #160]\n\t" \
     "stp x14, x15, [x19, #176]\n\t" \
     "stp x16, x17, [x19, #192]\n\t" \
+    OHQC_ARM64_DUMP_X18 \
     "mov x0, v8.d[1]\n\t" \
     "mov x1, v9.d[1]\n\t" \
     "stp x0, x1,   [x19, #208]\n\t" \
@@ -367,6 +373,9 @@ static OHQC_NOINLINE OHQC_NOSAN void ohqc_call_and_dump_regs(
         : "r"(&g_reg_probe)
         : "x19", "x30", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7",
           "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17",
+#if !defined(__APPLE__) && !defined(_WIN32) && !defined(__ANDROID__) && !defined(__Fuchsia__)
+          "x18",
+#endif
           "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7",
           "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23",
           "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31",
@@ -374,9 +383,18 @@ static OHQC_NOINLINE OHQC_NOSAN void ohqc_call_and_dump_regs(
 #endif
 #endif
 
-    memcpy(regs, g_reg_probe.regs, OHQC_SIMD_WORDS * sizeof(uint64_t));
-    OHQC_MSAN_UNPOISON(regs, OHQC_SIMD_WORDS * sizeof(uint64_t));
-    ohqc_secure_wipe(&g_reg_probe, sizeof(g_reg_probe));
+    {
+        size_t i;
+        volatile uint8_t *vp = (volatile uint8_t *)&g_reg_probe;
+        for (i = 0U; i < OHQC_SIMD_WORDS; i++) {
+            regs[i] = g_reg_probe.regs[i];
+        }
+        OHQC_MSAN_UNPOISON(regs, OHQC_SIMD_WORDS * sizeof(uint64_t));
+        for (i = 0U; i < sizeof(g_reg_probe); i++) {
+            vp[i] = 0U;
+        }
+    }
+    ohqc_compiler_barrier();
 }
 
 static OHQC_NOINLINE OHQC_NOSAN void ohqc_dirty_simd_reg_for_test(uint64_t masked) {
@@ -540,9 +558,38 @@ static OHQC_NOINLINE size_t capture_ohqc_frame_and_reg_residue(
 #endif
 
     memset(simd, 0, sizeof(simd));
+#if (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(_M_X64))
+    __asm__ __volatile__(
+        "xorl %%ebx, %%ebx\n\t"
+        "xorl %%esi, %%esi\n\t"
+        "xorl %%edi, %%edi\n\t"
+        "xorl %%r12d, %%r12d\n\t"
+        "xorl %%r13d, %%r13d\n\t"
+        "xorl %%r14d, %%r14d\n\t"
+        "xorl %%r15d, %%r15d"
+        :
+        :
+        : "rbx", "rsi", "rdi", "r12", "r13", "r14", "r15", "cc");
+#elif (defined(__GNUC__) || defined(__clang__)) && (defined(__aarch64__) || defined(__arm64__))
+    __asm__ __volatile__(
+        "mov x19, xzr\n\t"
+        "mov x20, xzr\n\t"
+        "mov x21, xzr\n\t"
+        "mov x22, xzr\n\t"
+        "mov x23, xzr\n\t"
+        "mov x24, xzr\n\t"
+        "mov x25, xzr\n\t"
+        "mov x26, xzr\n\t"
+        "mov x27, xzr\n\t"
+        "mov x28, xzr"
+        :
+        :
+        : "x19", "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28");
+#endif
 #if !OHQC_SANITIZER_NO_STACK_PROBE
     a0 = seed_or_read_stack_window(0, dst);
 #endif
+    ohqc_clobber_scratch_regs();
     g_ohqc_sink = ohqc_residue_deep(fn, ctx, 0U, simd);
 #if !OHQC_SANITIZER_NO_STACK_PROBE
     ohqc_valgrind_make_mem_defined((uintptr_t)&simd[0], sizeof(simd));
@@ -1078,6 +1125,96 @@ static void cb_selftest_op(const void *p) {
     (void)ohqc_selftest();
 }
 
+typedef struct {
+    size_t w_count;
+    size_t omega;
+    uint32_t w_idx[150];
+    uint64_t bit_masks[150];
+} scatter_zero_ctx_t;
+
+static uint64_t g_scatter_words[901];
+
+static void cb_scatter_dispatch_op(const void *p) {
+    const scatter_zero_ctx_t *sc = (const scatter_zero_ctx_t *)p;
+    ohqc_dispatch_scatter_support(g_scatter_words, sc->w_count, sc->w_idx, sc->bit_masks, sc->omega);
+    ohqc_clobber_scratch_regs();
+}
+
+#if !defined(OHQC_PUREC_ONLY) && !defined(OHQC_FORCE_PORTABLE) && \
+    (defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64))
+extern void ohqc_scatter_butterfly_arm64(
+    uint64_t *words_out, size_t w_count,
+    uint64_t *bf_mask, uint32_t *bf_tag,
+    size_t log_n, size_t omega) OHQC_INTERNAL;
+
+typedef struct {
+    size_t w_count;
+    size_t log_n;
+    size_t omega;
+    uint64_t bf_mask[1024];
+    uint32_t bf_tag[1024];
+} arm64_bf_zero_ctx_t;
+
+static void cb_arm64_butterfly_asm(const void *p) {
+    arm64_bf_zero_ctx_t *bc = (arm64_bf_zero_ctx_t *)(uintptr_t)p;
+    ohqc_scatter_butterfly_arm64(
+        g_scatter_words, bc->w_count, bc->bf_mask, bc->bf_tag, bc->log_n, bc->omega);
+}
+#endif
+
+static void test_scatter_butterfly_zeroization(uint64_t res[OHQC_TOTAL_WORDS]) {
+    static scatter_zero_ctx_t sctx;
+    static target_list_t stargets;
+    const char *tiers[8];
+    size_t n_tiers = ohqc_available_tiers(tiers, 8U);
+    size_t i, t;
+
+    sctx.w_count = OHQC5_WORDS;
+    sctx.omega = OHQC5_OMEGA_R;
+    targets_init(&stargets);
+    for (i = 0U; i < sctx.omega; i++) {
+        sctx.w_idx[i] = (uint32_t)((i * (sctx.w_count - 1U)) / sctx.omega);
+        sctx.bit_masks[i] = 0x13579BDF2468ACE1ULL ^ ((uint64_t)(i + 1U) * 0x94D049BB133111EBULL);
+        targets_add_word(&stargets, sctx.bit_masks[i]);
+    }
+
+    for (t = 0U; t < n_tiers; t++) {
+        size_t written;
+        if (ohqc_set_tier(tiers[t]) != 0) {
+            continue;
+        }
+        written = capture_ohqc_frame_and_reg_residue(cb_scatter_dispatch_op, &sctx, res);
+        ohqc_zeroize(g_scatter_words, sizeof(g_scatter_words));
+        assert_no_leak(tiers[t], "ohqc_dispatch_scatter_support", written, res, &stargets);
+    }
+
+#if !defined(OHQC_PUREC_ONLY) && !defined(OHQC_FORCE_PORTABLE) && \
+    (defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64))
+    if (ohqc_tier_supported(OHQC_TIER_ARM64) && ohqc_set_tier("arm64") == 0) {
+        static arm64_bf_zero_ctx_t bctx;
+        uint32_t dist[256];
+        size_t written;
+        bctx.w_count = OHQC5_WORDS;
+        bctx.log_n = 10U;
+        bctx.omega = OHQC5_OMEGA_R;
+        ohqc_scatter_coalesce_compact_ct(
+            bctx.bf_mask, bctx.bf_tag, dist, sctx.w_idx, sctx.bit_masks, sctx.omega, 1024U);
+        written = capture_ohqc_frame_and_reg_residue(cb_arm64_butterfly_asm, &bctx, res);
+        for (i = 0U; i < 1024U; i++) {
+            if (bctx.bf_mask[i] != 0ULL || bctx.bf_tag[i] != 0U) {
+                (void)fprintf(stderr, "FAIL: ohqc_scatter_butterfly_arm64 left non-zero buffer at %zu\n", i);
+                g_zeroize_failures++;
+                break;
+            }
+        }
+        ohqc_zeroize(g_scatter_words, sizeof(g_scatter_words));
+        assert_no_leak("arm64", "ohqc_scatter_butterfly_arm64", written, res, &stargets);
+        printf("ohqc_scatter_butterfly_arm64 direct kernel zeroization ... OK\n");
+    }
+#endif
+    ohqc_zeroize(&sctx, sizeof(sctx));
+}
+
 static void seed_perm_state_from_bytes(const uint8_t perm_seed[64]) {
     size_t i;
     for (i = 0U; i < 8U; i++) {
@@ -1342,6 +1479,7 @@ int main(void) {
 
     test_zeroize_primitive();
     test_negative_controls(residue_buf);
+    test_scatter_butterfly_zeroization(residue_buf);
     test_public_api_across_tiers(residue_buf);
 
     (void)ohqc_set_tier_code(OHQC_TIER_AUTO);

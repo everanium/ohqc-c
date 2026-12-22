@@ -254,7 +254,7 @@ def main() -> int:
         go_mod_dir.mkdir()
         (go_mod_dir / "go.mod").write_text(
             f"module godump\n\ngo 1.24\n\n"
-            f"require github.com/everanium/ohqc v0.1.2\n\n"
+            f"require github.com/everanium/ohqc v0.1.3\n\n"
             f"replace github.com/everanium/ohqc => {GO_REPO}\n",
             encoding="utf-8",
         )

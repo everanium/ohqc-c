@@ -25,7 +25,7 @@ Companion Go + Plan 9 Assembly reference library: **[everanium/ohqc](https://git
   - **`ohqc_origami_derive`**: Domain-separated dual-sponge/counter XOF XORing SHAKE256 with an Origami-512 sponge-and-counter keystream.
   - **`ohqc_origami_aont` / `ohqc_origami_aont_inv`**: Salted public-key-bound Feistel/generalized-Feistel bijection (8 rounds on 128/256-bit messages, 12 rounds on 192-bit messages) mixing every message bit prior to RS + Dup_m-RM(1,7) encoding.
   - **Implicit-Rejection FO Transform with Dual Blinded Accumulators**: Decapsulation unconditionally re-encrypts the recovered message candidate and compares (u, v) against (u', v') under both a per-ciphertext blinded Origami-512 accumulator and a per-ciphertext blinded SHAKE256 accumulator alongside strict public-key and ciphertext high-bit canonicality checks.
-- **Constant-Time Rejection-Free Fixed-Weight Sampling**: Fixed-weight vectors (x, y, r1, r2, e) are sampled without rejection loops via 192-bit fixed-point `multiply_high_192`, Robert Floyd support deduplication, Knuth Batcher odd-even merge sort, and sequential constant-time word-sweep bit placement.
+- **Constant-Time Rejection-Free Fixed-Weight Sampling**: Fixed-weight vectors (x, y, r1, r2, e) are sampled without rejection loops via 192-bit fixed-point `multiply_high_192`, Robert Floyd support deduplication, Knuth Batcher odd-even merge sort, and hybrid microarchitectural Step 3 constant-time word scatter: on `purec` (including standalone `pqclean/` and `supercop/` packages) and `arm64` NEON, sorted `(wIdx, bitMask)` pairs route through a 9/10-stage (`512`/`1024`-slot) coalesced monotone Nassimi-Sahni butterfly routing network (backward adjacent-word coalescing, LSB-first barrel stream compaction, and MSB-to-LSB butterfly expansion with `O(omega)` upper-half pruning when `half >= omega`); on `x86-64` SIMD tiers (`avx512` 16-word `Loop16`, `avx2` 8-word `Loop8`, `pclmul` 4-word `Loop4`), Step 3 executes 100% register-resident inside `ZMM`/`YMM`/`XMM` accumulators, avoiding 12–16 KiB L1D scratch-buffer allocation, store-to-load forwarding traffic, and buffer-zeroization overhead while preserving bit-identical output across all tiers.
 - **Multi-Tier Hardware Dispatch & Portable Fallback**: Runtime CPU + OS state detection across AVX-512 (VPCLMULQDQ + GFNI), SSE4.1 + PCLMULQDQ + AVX2, SSE4.1 + PCLMULQDQ, ARM64 NEON + PMULL, and a portable constant-time 64-bit/32-bit Big/Little-Endian C99 implementation (`purec`), verified by `ohqc_selftest()`.
 
 ---
@@ -91,14 +91,14 @@ Every parameter set uses a prime ring degree n for which 2 generates the multipl
 
 | Tier | Enum (`ohqc_tier_t`) | Hardware Requirement | Accelerated Kernels |
 | :--- | :---: | :--- | :--- |
-| **`avx512`** | `OHQC_TIER_AVX512` (4) | x86-64 AVX-512F/BW/DQ/VL + VPCLMULQDQ + GFNI + OS ZMM | 512-bit 9-VPCLMULQDQ hierarchical Karatsuba 8x8-word leaves, GFNI Reed-Solomon codecs, AVX-512 Origami-512 + 8-way transposed ZMM counter squeeze + batched sponge absorb, ZMM FHT-128, 8/16-word ZMM support scatter, and VPTERNLOGQ Keccak-f[1600] |
-| **`avx2`** | `OHQC_TIER_AVX2` (3) | x86-64 SSE4.1 + PCLMULQDQ + AVX2 (+ optional VEX VPCLMULQDQ / VEX GFNI / BMI1) + OS YMM | 256/128-bit batched 4x4-word Karatsuba leaves, register-resident VPSHUFB / VEX GFNI Reed-Solomon codecs, AVX2 Origami-512 + 4-way transposed YMM counter squeeze + batched sponge absorb, YMM FHT-128, 8-word YMM support scatter, and 64-bit BMI1 ANDNQ (or GPR) Keccak-f[1600] |
-| **`pclmul`** | `OHQC_TIER_PCLMUL` (2) | x86-64 SSE4.1 + PCLMULQDQ | 128-bit PCLMULQDQ batched 2x2-word Karatsuba leaves, register-resident PSHUFB Reed-Solomon codecs, GPR + PSHUFB Origami-512 + batched sponge/counter, SSE4.1 FHT-128, 4-word SSE4.1 support scatter, and 64-bit GPR Keccak-f[1600] |
-| **`arm64`** | `OHQC_TIER_ARM64` (5) | ARM64 NEON + PMULL (`FEAT_PMULL`) | NEON PMULL/PMULL2 batched 2x2-word Karatsuba leaves + stackless NEON polynomial XOR, 64-bit GPR RBIT Origami-512 + batched sponge/counter, register-resident NEON TBL GF(2^8) Reed-Solomon codecs, NEON int16 FHT-128, 4-word NEON support scatter, and 64-bit GPR EOR+BIC Keccak-f[1600] |
-| **`purec`** | `OHQC_TIER_PUREC` (1) | All 32-bit & 64-bit Little/Big-Endian CPUs (x86_64, aarch64, riscv64, s390x BE, ppc64le, arm, i386, mips64 BE, mips BE, loongarch64) | Stride-4 maskless 32x32 carry-less multiplier, pure-64-bit `multiply_high_192`, 4-word unrolled support scatter, constant-time software codecs |
+| **`avx512`** | `OHQC_TIER_AVX512` (4) | x86-64 AVX-512F/BW/DQ/VL + VPCLMULQDQ + GFNI + OS ZMM | 512-bit 9-VPCLMULQDQ hierarchical Karatsuba 8x8-word leaves, GFNI Reed-Solomon codecs, AVX-512 Origami-512 + 8-way transposed ZMM counter squeeze + batched sponge absorb, ZMM FHT-128, 16-word register-resident ZMM support scatter, and VPTERNLOGQ Keccak-f[1600] |
+| **`avx2`** | `OHQC_TIER_AVX2` (3) | x86-64 SSE4.1 + PCLMULQDQ + AVX2 (+ optional VEX VPCLMULQDQ / VEX GFNI / BMI1) + OS YMM | 256/128-bit batched 4x4-word Karatsuba leaves, register-resident VPSHUFB / VEX GFNI Reed-Solomon codecs, AVX2 Origami-512 + 4-way transposed YMM counter squeeze + batched sponge absorb, YMM FHT-128, 8-word register-resident YMM support scatter, and 64-bit BMI1 ANDNQ (or GPR) Keccak-f[1600] |
+| **`pclmul`** | `OHQC_TIER_PCLMUL` (2) | x86-64 SSE4.1 + PCLMULQDQ | 128-bit PCLMULQDQ batched 2x2-word Karatsuba leaves, register-resident PSHUFB Reed-Solomon codecs, GPR + PSHUFB Origami-512 + batched sponge/counter, SSE4.1 FHT-128, 4-word register-resident XMM support scatter, and 64-bit GPR Keccak-f[1600] |
+| **`arm64`** | `OHQC_TIER_ARM64` (5) | ARM64 NEON + PMULL (`FEAT_PMULL`) | NEON PMULL/PMULL2 batched 2x2-word Karatsuba leaves + stackless NEON polynomial XOR, 64-bit GPR RBIT Origami-512 + batched sponge/counter, register-resident NEON TBL GF(2^8) Reed-Solomon codecs, NEON int16 FHT-128, NEON 9/10-stage coalesced monotone butterfly support scatter, and 64-bit GPR EOR+BIC Keccak-f[1600] |
+| **`purec`** | `OHQC_TIER_PUREC` (1) | All 32-bit & 64-bit Little/Big-Endian CPUs (x86_64, aarch64, riscv64, s390x BE, ppc64le, arm, i386, mips64 BE, mips BE, loongarch64) | Stride-4 maskless 32x32 carry-less multiplier, pure-64-bit `multiply_high_192`, 9/10-stage coalesced monotone butterfly support scatter, constant-time software codecs |
 
 - **Cross-OS & Cross-Assembler Support**: GNU GAS / Clang Integrated Assembler (`ohqc_amd64.S`, `ohqc_arm64.S`) for Linux ELF, macOS Mach-O, BSD, and Windows MinGW-w64 COFF, plus pre-generated Microsoft Visual Studio MASM (`msvc/ohqc_amd64.asm`) and ARMASM64 (`msvc/ohqc_arm64.asm`) sources selected automatically by `CMakeLists.txt`.
-- **Zeroization & ELF Hardening**: All 30 x86-64 and 10 ARM64 assembly kernels execute with 0-byte stack frames on SysV x86-64 and AAPCS64 ARM64, Intel CET `endbr64` (`IBT|SHSTK`) or ARMv8.5-A `bti c` landing pads, non-executable `.note.GNU-stack`, hidden symbol visibility (`libohqc.so` exports strictly `ohqc*` API symbols), and complete vector/opmask/GPR epilogue scrubbing strictly before `vzeroupper` and `ret`. Composite C routines scrub all secret buffers via DSE-resistant `ohqc_secure_wipe`, scrub leaf and KEM call-stack frames, and clobber caller-saved volatile registers (`ohqc_zeroize_test`).
+- **Zeroization & ELF Hardening**: All 30 x86-64 and 11 ARM64 assembly kernels execute with 0-byte stack frames on SysV x86-64 and AAPCS64 ARM64, Intel CET `endbr64` (`IBT|SHSTK`) or ARMv8.5-A `bti c` landing pads, non-executable `.note.GNU-stack`, hidden symbol visibility (`libohqc.so` exports strictly `ohqc*` API symbols), and complete vector/opmask/GPR epilogue scrubbing strictly before `vzeroupper` and `ret`. Composite C routines scrub all secret buffers via DSE-resistant `ohqc_secure_wipe`, scrub leaf and KEM call-stack frames, and clobber caller-saved volatile registers (`ohqc_zeroize_test`).
 
 ---
 
@@ -110,25 +110,26 @@ Single-core latency in microseconds (µs/op, cycle counts at nominal 3.60 GHz vi
 
 | Operation | `purec` (µs) | `pclmul` (µs) | `avx2` (µs) | `avx512` (µs / cycles) | Speedup (`avx512` vs `purec`) |
 | :--- | ---: | ---: | ---: | ---: | :---: |
-| **OHQC-1 KeyGen** | 373.3 | 116.2 | 58.5 | **37.3** (134,144 cyc) | 10.0x |
-| **OHQC-1 EncapsPK (`ohqc1_pk_t`)** | 791.9 | 223.7 | 138.6 | **101.5** (365,426 cyc) | 7.8x |
-| **OHQC-1 Encaps (raw pk bytes)** | 800.2 | 265.9 | 160.7 | **113.7** (409,309 cyc) | 7.0x |
-| **OHQC-1 Decaps (`ohqc1_sk_t`)** | 1,301.0 | 423.7 | 279.2 | **224.9** (809,537 cyc) | 5.8x |
-| **OHQC-1 DecapsSeed** | 1,700.1 | 544.7 | 346.1 | **256.8** (924,526 cyc) | 6.6x |
-| **OHQC-3 KeyGen** | 952.5 | 222.1 | 115.5 | **70.4** (253,509 cyc) | 13.5x |
-| **OHQC-3 EncapsPK (`ohqc3_pk_t`)** | 1,915.0 | 441.1 | 279.2 | **206.2** (742,252 cyc) | 9.3x |
-| **OHQC-3 Encaps (raw pk bytes)** | 2,028.0 | 532.3 | 321.4 | **227.3** (818,139 cyc) | 8.9x |
-| **OHQC-3 Decaps (`ohqc3_sk_t`)** | 3,182.8 | 831.4 | 564.0 | **430.3** (1,549,024 cyc) | 7.4x |
-| **OHQC-3 DecapsSeed** | 4,210.8 | 1,083.9 | 710.3 | **509.5** (1,834,252 cyc) | 8.3x |
-| **OHQC-5 KeyGen** | 1,969.7 | 377.1 | 207.4 | **127.3** (458,246 cyc) | 15.5x |
-| **OHQC-5 EncapsPK (`ohqc5_pk_t`)** | 3,910.1 | 751.5 | 492.9 | **355.3** (1,279,182 cyc) | 11.0x |
-| **OHQC-5 Encaps (raw pk bytes)** | 4,196.4 | 901.1 | 558.9 | **392.3** (1,412,231 cyc) | 10.7x |
-| **OHQC-5 Decaps (`ohqc5_sk_t`)** | 6,467.5 | 1,420.2 | 984.8 | **733.4** (2,640,303 cyc) | 8.8x |
-| **OHQC-5 DecapsSeed** | 8,553.8 | 1,814.7 | 1,225.9 | **891.5** (3,209,316 cyc) | 9.6x |
-| `PolyMulMod` (OHQC-1 / 3 / 5) | 228.1 / 685.1 / 1,534.1 | 15.1 / 45.2 / 109.5 | 11.5 / 34.0 / 84.6 | **7.7 / 23.0 / 57.0** | 26.9x–29.8x |
-| `FHT128Decode_OHQC1` | 25.2 | 3.33 | 1.94 | **1.39** (4,999 cyc) | 18.1x |
-| `RSDecodeCT_OHQC1` | 59.4 | 10.73 | 0.69 | **0.74** (2,667 cyc) | 80.3x |
-| `OrigamiPermute512` (ns/op) | 548.4 ns | 370.9 ns | 265.8 ns | **239.0 ns** (860 cyc) | 2.3x |
+| **OHQC-1 KeyGen** | 355.2 | 116.7 | 61.7 | **38.6** (138,860 cyc) | 9.2x |
+| **OHQC-1 EncapsPK (`ohqc1_pk_t`)** | 712.7 | 232.7 | 144.7 | **107.8** (387,918 cyc) | 6.6x |
+| **OHQC-1 Encaps (raw pk bytes)** | 781.8 | 272.9 | 166.2 | **118.9** (427,944 cyc) | 6.6x |
+| **OHQC-1 Decaps (`ohqc1_sk_t`)** | 1,263.0 | 431.3 | 286.9 | **219.0** (788,221 cyc) | 5.8x |
+| **OHQC-1 DecapsSeed** | 1,628.2 | 556.6 | 361.1 | **263.4** (948,224 cyc) | 6.2x |
+| **OHQC-3 KeyGen** | 895.2 | 229.6 | 120.7 | **76.2** (274,170 cyc) | 11.7x |
+| **OHQC-3 EncapsPK (`ohqc3_pk_t`)** | 1,813.9 | 449.6 | 294.5 | **212.5** (765,116 cyc) | 8.5x |
+| **OHQC-3 Encaps (raw pk bytes)** | 1,933.8 | 535.8 | 334.7 | **236.3** (850,837 cyc) | 8.2x |
+| **OHQC-3 Decaps (`ohqc3_sk_t`)** | 3,067.4 | 843.0 | 579.6 | **445.7** (1,604,617 cyc) | 6.9x |
+| **OHQC-3 DecapsSeed** | 3,976.7 | 1,092.0 | 719.0 | **538.4** (1,938,356 cyc) | 7.4x |
+| **OHQC-5 KeyGen** | 1,900.1 | 384.3 | 217.3 | **137.6** (495,244 cyc) | 13.8x |
+| **OHQC-5 EncapsPK (`ohqc5_pk_t`)** | 3,809.0 | 791.8 | 513.6 | **375.4** (1,351,592 cyc) | 10.1x |
+| **OHQC-5 Encaps (raw pk bytes)** | 4,056.8 | 909.9 | 582.7 | **410.7** (1,478,516 cyc) | 9.9x |
+| **OHQC-5 Decaps (`ohqc5_sk_t`)** | 6,364.9 | 1,457.0 | 1,018.7 | **756.7** (2,724,098 cyc) | 8.4x |
+| **OHQC-5 DecapsSeed** | 8,331.1 | 1,868.5 | 1,256.1 | **909.8** (3,275,234 cyc) | 9.2x |
+| `PolyMulMod` (OHQC-1 / 3 / 5) | 219.3 / 660.9 / 1,559.4 | 15.0 / 44.7 / 110.6 | 11.9 / 34.5 / 87.8 | **7.7 / 22.5 / 56.2** | 27.7x–29.4x |
+| `FHT128Decode_OHQC1` | 25.5 | 3.30 | 1.95 | **1.40** (5,035 cyc) | 18.2x |
+| `RSDecodeCT_OHQC1` | 60.1 | 10.57 | 0.67 | **0.74** (2,659 cyc) | 81.2x |
+| `OrigamiPermute512` (ns/op) | 578.8 ns | 367.4 ns | 265.8 ns | **225.9 ns** (813 cyc) | 2.6x |
+| `ScatterSupport` (OHQC-1 / 3 / 5) | 4.78 / 9.46 / 10.79 | 4.11 / 11.84 / 24.99 | 2.27 / 6.22 / 13.11 | **1.46 / 3.79 / 8.32** | 1.3x–3.3x |
 
 ### 2. AWS Graviton4 Neoverse-V2 (c8g.4xlarge, aarch64 Linux)
 
@@ -136,25 +137,26 @@ Single-core latency in microseconds (µs/op, cycle counts via `./ohqc_test --ben
 
 | Operation | `purec` (µs) | `arm64` NEON + PMULL (µs / cycles) | Speedup (`arm64` vs `purec`) |
 | :--- | ---: | ---: | :---: |
-| **OHQC-1 KeyGen** | 343.0 | **101.8** (305,347 cyc) | 3.4x |
-| **OHQC-1 EncapsPK (`ohqc1_pk_t`)** | 678.3 | **215.2** (645,533 cyc) | 3.2x |
-| **OHQC-1 Encaps (raw pk bytes)** | 755.2 | **249.9** (749,788 cyc) | 3.0x |
-| **OHQC-1 Decaps (`ohqc1_sk_t`)** | 1,209.2 | **383.2** (1,149,732 cyc) | 3.2x |
-| **OHQC-1 DecapsSeed** | 1,565.3 | **500.0** (1,500,125 cyc) | 3.1x |
-| **OHQC-3 KeyGen** | 847.2 | **209.2** (627,498 cyc) | 4.0x |
-| **OHQC-3 EncapsPK (`ohqc3_pk_t`)** | 1,687.9 | **446.3** (1,338,875 cyc) | 3.8x |
-| **OHQC-3 Encaps (raw pk bytes)** | 1,816.6 | **515.2** (1,545,711 cyc) | 3.5x |
-| **OHQC-3 Decaps (`ohqc3_sk_t`)** | 2,865.2 | **789.5** (2,368,559 cyc) | 3.6x |
-| **OHQC-3 DecapsSeed** | 3,736.6 | **1,024.7** (3,073,980 cyc) | 3.6x |
-| **OHQC-5 KeyGen** | 1,704.8 | **387.4** (1,162,280 cyc) | 4.4x |
-| **OHQC-5 EncapsPK (`ohqc5_pk_t`)** | 3,399.7 | **815.6** (2,446,817 cyc) | 4.2x |
-| **OHQC-5 Encaps (raw pk bytes)** | 3,602.4 | **932.9** (2,798,565 cyc) | 3.9x |
-| **OHQC-5 Decaps (`ohqc5_sk_t`)** | 5,709.6 | **1,424.9** (4,274,788 cyc) | 4.0x |
-| **OHQC-5 DecapsSeed** | 7,453.0 | **1,858.3** (5,574,906 cyc) | 4.0x |
-| `PolyMulMod` (OHQC-1 / 3 / 5) | 184.3 / 552.0 / 1,239.7 | **21.6 / 65.6 / 163.9** | 7.6x–8.5x |
-| `FHT128Decode_OHQC1` | 24.8 | **3.44** (10,311 cyc) | 7.2x |
-| `RSDecodeCT_OHQC1` | 62.3 | **11.66** (34,980 cyc) | 5.3x |
-| `OrigamiPermute512` (ns/op) | 602.9 ns | **220.6 ns** (662 cyc) | 2.7x |
+| **OHQC-1 KeyGen** | 333.7 | **97.1** (291,398 cyc) | 3.4x |
+| **OHQC-1 EncapsPK (`ohqc1_pk_t`)** | 661.7 | **211.5** (634,363 cyc) | 3.1x |
+| **OHQC-1 Encaps (raw pk bytes)** | 727.3 | **237.7** (713,128 cyc) | 3.1x |
+| **OHQC-1 Decaps (`ohqc1_sk_t`)** | 1,191.4 | **403.3** (1,209,882 cyc) | 3.0x |
+| **OHQC-1 DecapsSeed** | 1,542.5 | **515.0** (1,544,949 cyc) | 3.0x |
+| **OHQC-3 KeyGen** | 805.6 | **193.3** (579,928 cyc) | 4.2x |
+| **OHQC-3 EncapsPK (`ohqc3_pk_t`)** | 1,615.4 | **431.1** (1,293,369 cyc) | 3.7x |
+| **OHQC-3 Encaps (raw pk bytes)** | 1,742.6 | **482.2** (1,446,656 cyc) | 3.6x |
+| **OHQC-3 Decaps (`ohqc3_sk_t`)** | 2,797.8 | **817.3** (2,451,857 cyc) | 3.4x |
+| **OHQC-3 DecapsSeed** | 3,622.7 | **1,033.2** (3,099,458 cyc) | 3.5x |
+| **OHQC-5 KeyGen** | 1,604.3 | **345.1** (1,035,238 cyc) | 4.6x |
+| **OHQC-5 EncapsPK (`ohqc5_pk_t`)** | 3,222.8 | **767.7** (2,303,010 cyc) | 4.2x |
+| **OHQC-5 Encaps (raw pk bytes)** | 3,428.4 | **847.3** (2,541,957 cyc) | 4.0x |
+| **OHQC-5 Decaps (`ohqc5_sk_t`)** | 5,534.0 | **1,441.9** (4,325,691 cyc) | 3.8x |
+| **OHQC-5 DecapsSeed** | 7,175.3 | **1,832.7** (5,498,220 cyc) | 3.9x |
+| `PolyMulMod` (OHQC-1 / 3 / 5) | 183.8 / 551.1 / 1,240.8 | **21.8 / 65.1 / 162.9** | 7.6x–8.5x |
+| `FHT128Decode_OHQC1` | 24.8 | **3.44** (10,312 cyc) | 7.2x |
+| `RSDecodeCT_OHQC1` | 61.9 | **11.66** (34,982 cyc) | 5.3x |
+| `OrigamiPermute512` (ns/op) | 594.4 ns | **219.7 ns** (659 cyc) | 2.7x |
+| `ScatterSupport` (OHQC-1 / 3 / 5) | 5.26 / 10.11 / 11.42 | **2.85 / 5.48 / 6.51** | 1.8x |
 
 ---
 
@@ -167,14 +169,14 @@ Single-core latency in microseconds (µs/op, cycle counts via `./ohqc_test --ben
 | **Ring Parameters & Wire Sizes** | Identical HQC v5.1 primes n in {17,669, 35,851, 57,637}, weights (67, 76, 76) / (101, 114, 114) / (132, 150, 150), PK 2,241 / 4,514 / 7,237 B, CT 4,433 / 8,978 / 14,421 B, 32 B SK seed, 32 B SS | Identical HQC v5.1 primes, weights, and public key / ciphertext / secret seed / shared secret byte sizes |
 | **RS + Dup_m-RM(1,7) Decoder** | Systematic RS[n1, k, 2*delta + 1] over GF(2^8) (`0x11B`) + LSB-first {+1, -1} Green-Machine Dup_m-RM(1,7) FHT-128 with branchless 8-bit information-set syndrome tie-breaking | Identical RS + LSB-first {+1, -1} Dup_m-RM(1,7) FHT-128 decoder, syndrome tie-breaking, and Model 2 log2(DFR) (-127.9 / -196.4 / -257.0) |
 | **Trailing-Bit Canonicality** | Rejects non-zero unused trailing bits on `ek_KEM` (`pk`); masks `u` to n bits and folds wire trailing-bit canonicality into constant-time FO implicit rejection | Identical strict trailing-bit rejection on `ek_KEM` (`pk`) and constant-time masking + implicit-rejection folding on `u` |
-| **Fixed-Weight Support Sampler** | Unified division-free 192-bit fixed-point Robert Floyd sampler (`multiply_high_192`) + Knuth Batcher odd-even merge sort + constant-time SIMD/GPR word scatter | Identical 192-bit division-free Robert Floyd sampler + Knuth Batcher sort + constant-time SIMD/GPR word scatter |
+| **Fixed-Weight Support Sampler** | Unified division-free 192-bit fixed-point Robert Floyd sampler (`multiply_high_192`) + Knuth Batcher odd-even merge sort + hybrid constant-time word scatter (9/10-stage coalesced butterfly on `purec`/`arm64`; register-resident ZMM/YMM/XMM on `x86-64`) | Identical 192-bit division-free Robert Floyd sampler + Knuth Batcher sort + hybrid constant-time word scatter |
 | **Symmetric Schedule & XOF** | Pure FIPS 202 SHA3-256 / SHA3-512 (`G`, `H`, `I`, `J` with domain suffixes `0x00..0x03`) and sequential stateful SHAKE256 streams | Coupled dual-stream `ohqc_origami_derive` (SHAKE256 XOR 16-round Origami-512 duplex-sponge/counter stream), `"OHQC-v1-*"` domain tags, and ciphertext-context-bound `e` sampling |
 | **Message Pre-Conditioning** | Direct encoding of the k-byte message into RS + Dup_m-RM(1,7) | Public-key-bound salted Origami-512 Feistel All-Or-Nothing Transform (`ohqc_origami_aont` / `ohqc_origami_aont_inv`) over all k message bytes before RS + Dup_m-RM(1,7) encoding |
 | **FO Ciphertext Verification** | Constant-time byte-wise equality check of `(u, v)` against re-encrypted `(u', v')` | Dual per-ciphertext blinded accumulators comparing both Origami-512 and keyed SHAKE256 digests of `(u, v)` and `(u', v')` |
 | **SIMD Tiers, Wrappers & Hygiene** | `avx512` (9-VPCLMULQDQ + GFNI), `avx2`, `pclmul`, `arm64` (NEON + PMULL), `purec`; `pqclean/` & `supercop/` C99 packages; stackless ASM + stack/register zeroization | Identical 5 dispatch tiers, fused Karatsuba trees, register-resident RS LFSR encoders, `pqclean/` & `supercop/` C99 packages, and stack/register zeroization |
 | **Wire & KAT Interoperability** | Bit-identical KATs between `hqc-c` and `hqc` across all tiers; non-interoperable with `ohqc-c` / `ohqc` | Bit-identical KATs between `ohqc-c` and `ohqc` across all tiers; non-interoperable with `hqc-c` / `hqc` |
-| **i7-11700K `avx512` C99 (Cat 1 / 3 / 5)** | KeyGen 26.0 / 55.4 / 109.0 µs; Encaps(`hqc*_pk_t`) 38.3 / 88.0 / 181.0 µs; Decaps 57.8 / 132.2 / 271.5 µs | KeyGen 37.3 / 70.4 / 127.3 µs; EncapsPK(`ohqc*_pk_t`) 101.5 / 206.2 / 355.3 µs; Decaps 224.9 / 430.3 / 733.4 µs |
-| **Graviton4 `arm64` C99 (Cat 1 / 3 / 5)** | KeyGen 64.4 / 147.4 / 297.4 µs; Encaps(`hqc*_pk_t`) 99.8 / 237.4 / 501.8 µs; Decaps 158.3 / 363.6 / 764.6 µs | KeyGen 101.8 / 209.2 / 387.4 µs; EncapsPK(`ohqc*_pk_t`) 215.2 / 446.3 / 815.6 µs; Decaps 383.2 / 789.5 / 1,424.9 µs |
+| **i7-11700K `avx512` C99 (Cat 1 / 3 / 5)** | KeyGen 28.3 / 60.6 / 118.9 µs; Encaps(`hqc*_pk_t`) 43.2 / 96.4 / 195.9 µs; Decaps 62.4 / 140.4 / 286.7 µs | KeyGen 38.6 / 76.2 / 137.6 µs; EncapsPK(`ohqc*_pk_t`) 107.8 / 212.5 / 375.4 µs; Decaps 219.0 / 445.7 / 756.7 µs |
+| **Graviton4 `arm64` C99 (Cat 1 / 3 / 5)** | KeyGen 62.8 / 137.8 / 266.4 µs; Encaps(`hqc*_pk_t`) 97.7 / 222.2 / 450.8 µs; Decaps 156.4 / 348.0 / 713.7 µs | KeyGen 97.1 / 193.3 / 345.1 µs; EncapsPK(`ohqc*_pk_t`) 211.5 / 431.1 / 767.7 µs; Decaps 403.3 / 817.3 / 1,441.9 µs |
 
 ---
 

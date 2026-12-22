@@ -237,6 +237,41 @@ static inline uint64_t ohqc_ct_lt64(uint64_t a, uint64_t b) {
     return ((~a & b) | ((~(a ^ b)) & (a - b))) >> 63U;
 }
 
+#define OHQC_BF_INVALID UINT32_C(0x80000000)
+
+/* Opaque 32-bit value barrier preventing branch/select lowering on constant-time arithmetic. */
+static inline uint32_t ohqc_ct_barrier_u32(uint32_t x) {
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : "+r"(x));
+#else
+    {
+        volatile uint32_t czero = 0U;
+        x ^= czero;
+    }
+#endif
+    return x;
+}
+
+/* Pure-unsigned 64-bit all-ones/all-zeros mask barrier (m32 derived via (uint32_t)m64). */
+static inline uint64_t ohqc_ct_mask_u64(uint32_t bit) {
+    uint64_t m = 0ULL - (uint64_t)(bit & 1U);
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : "+r"(m));
+#else
+    {
+        volatile uint64_t czero = 0ULL;
+        m ^= czero;
+    }
+#endif
+    return m;
+}
+
+static inline uint32_t ohqc_ct_eq_u32(uint32_t a, uint32_t b) {
+    uint32_t diff = a ^ b;
+    uint32_t neg_d = ohqc_ct_barrier_u32(0U - diff);
+    return 1U ^ ((diff | neg_d) >> 31U);
+}
+
 /* Constant-time 1D Origami reflection: (x < tau) ? (tau - 1 - x) : x. */
 static inline uint64_t ohqc_fold1d(uint64_t x, uint64_t tau) {
     uint64_t mask = 0ULL - ohqc_ct_lt64(x, tau);
@@ -513,10 +548,16 @@ static inline void ohqc_clobber_scratch_regs(void) {
         "mov x15, xzr\n\t"
         "mov x16, xzr\n\t"
         "mov x17, xzr"
+#if !defined(__APPLE__) && !defined(_WIN32) && !defined(__ANDROID__) && !defined(__Fuchsia__)
+        "\n\tmov x18, xzr"
+#endif
         :
         :
         : "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8",
           "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17",
+#if !defined(__APPLE__) && !defined(_WIN32) && !defined(__ANDROID__) && !defined(__Fuchsia__)
+          "x18",
+#endif
           "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7",
           "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23",
           "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31",
@@ -576,6 +617,11 @@ OHQC_INTERNAL void ohqc_origami_absorb_blocks_purec(
     uint64_t state[8], const uint8_t *blocks, size_t n_blocks);
 OHQC_INTERNAL void ohqc_origami_counter_xor_purec(
     const uint64_t base_state[8], uint8_t *dst, uint64_t start_ctr, size_t n_blocks);
+OHQC_INTERNAL void ohqc_scatter_coalesce_compact_ct(
+    uint64_t *bf_mask, uint32_t *bf_tag, uint32_t *dist,
+    const uint32_t *w_idx, const uint64_t *bit_masks,
+    size_t omega, size_t net_n);
+OHQC_INTERNAL void ohqc_wipe_scatter_spill_stack(void);
 OHQC_INTERNAL void ohqc_scatter_support_purec(
     uint64_t *words_out, size_t w_start, size_t w_count,
     const uint32_t *w_idx, const uint64_t *bit_masks, size_t omega);

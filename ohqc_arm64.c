@@ -30,6 +30,10 @@ extern void ohqc_origami_counter_xor_arm64(
 extern void ohqc_scatter_support_arm64(
     uint64_t *words_out, size_t n_vec4, const uint32_t *w_idx,
     const uint64_t *bit_masks, size_t omega, const uint64_t idx_init[8]) OHQC_INTERNAL;
+extern void ohqc_scatter_butterfly_arm64(
+    uint64_t *words_out, size_t w_count,
+    uint64_t *bf_mask, uint32_t *bf_tag,
+    size_t log_n, size_t omega) OHQC_INTERNAL;
 extern void ohqc_gf256_mul_acc_neon(
     uint8_t *acc, const uint8_t *vec, uint32_t scalar_b, size_t chunks16, const void *consts) OHQC_INTERNAL;
 extern void ohqc_gf256_rs_encode_neon(
@@ -876,19 +880,39 @@ void ohqc_dispatch_scatter_support(
     if (w_count == 0U) {
         return;
     }
-    if (ohqc_active_tier() == OHQC_TIER_ARM64) {
-        size_t n4 = w_count / 4U;
-        size_t done = n4 * 4U;
-        if (n4 > 0U) {
-            ohqc_scatter_support_arm64(
-                words_out, n4, w_idx, bit_masks, omega, k_arm64_scatter_idx_init);
-            OHQC_MSAN_UNPOISON(words_out, done * sizeof(uint64_t));
-        }
-        if (done < w_count) {
-            ohqc_scatter_support_purec(
-                &words_out[done], done, w_count - done, w_idx, bit_masks, omega);
-        }
+    if (omega == 0U) {
+        memset(words_out, 0, w_count * sizeof(uint64_t));
         return;
+    }
+    if (ohqc_active_tier() == OHQC_TIER_ARM64) {
+        if (w_count > 32U && w_count <= 1024U && omega <= 256U) {
+            OHQC_ALIGN64 uint64_t bf_mask[1024];
+            OHQC_ALIGN64 uint32_t bf_tag[1024];
+            uint32_t dist[256];
+            size_t log_n = (w_count <= 512U) ? 9U : 10U;
+            size_t net_n = (size_t)1U << log_n;
+
+            ohqc_scatter_coalesce_compact_ct(bf_mask, bf_tag, dist, w_idx, bit_masks, omega, net_n);
+            ohqc_wipe_scatter_spill_stack();
+            ohqc_scatter_butterfly_arm64(words_out, w_count, bf_mask, bf_tag, log_n, omega);
+            OHQC_MSAN_UNPOISON(words_out, w_count * sizeof(uint64_t));
+            ohqc_clobber_scratch_regs();
+            return;
+        }
+        {
+            size_t n4 = w_count / 4U;
+            size_t done = n4 * 4U;
+            if (n4 > 0U) {
+                ohqc_scatter_support_arm64(
+                    words_out, n4, w_idx, bit_masks, omega, k_arm64_scatter_idx_init);
+                OHQC_MSAN_UNPOISON(words_out, done * sizeof(uint64_t));
+            }
+            if (done < w_count) {
+                ohqc_scatter_support_purec(
+                    &words_out[done], done, w_count - done, w_idx, bit_masks, omega);
+            }
+            return;
+        }
     }
     ohqc_scatter_support_purec(words_out, 0U, w_count, w_idx, bit_masks, omega);
 }
