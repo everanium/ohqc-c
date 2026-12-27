@@ -2,7 +2,7 @@
 # Dual-licensed under Apache-2.0 OR MIT.
 
 cmake_minimum_required(VERSION 3.16)
-project(ohqc VERSION 0.1.3 LANGUAGES C ASM)
+project(ohqc VERSION 0.2.0 LANGUAGES C ASM)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -108,5 +108,9 @@ add_executable(ohqc_zeroize_test ohqc_zeroize_test.c)
 target_link_libraries(ohqc_zeroize_test PRIVATE ohqc_static)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(ohqc_zeroize_test PRIVATE ${OHQC_WARN_FLAGS})
+endif()
+if(UNIX AND NOT APPLE)
+    target_link_options(ohqc_test PRIVATE "-Wl,-z,relro,-z,now,-z,noexecstack")
+    target_link_options(ohqc_zeroize_test PRIVATE "-Wl,-z,relro,-z,now,-z,noexecstack")
 endif()
 add_test(NAME ohqc_zeroize_test COMMAND ohqc_zeroize_test)

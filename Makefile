@@ -12,7 +12,8 @@ CFLAGS       ?= -std=c99 $(WARN_FLAGS) -O3 -fPIC -fvisibility=hidden $(CFI_FLAGS
 ASFLAGS      ?= $(CFLAGS)
 LDFLAGS      ?=
 OS_LIBS      := $(shell uname -s | grep -Eq '^(MINGW|MSYS|CYGWIN)' && echo "-lbcrypt")
-SO_LDFLAGS   := $(shell if [ "$$(uname -s)" = "Linux" ]; then echo "-Wl,-soname,libohqc.so.0 -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack"; fi)
+BIN_LDFLAGS  := $(shell if [ "$$(uname -s)" = "Linux" ]; then echo "-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack"; fi)
+SO_LDFLAGS   := $(shell if [ "$$(uname -s)" = "Linux" ]; then echo "-Wl,-soname,libohqc.so.0 $(BIN_LDFLAGS)"; fi)
 
 LIB_C_SRCS := \
 	constants.c \
@@ -61,13 +62,13 @@ ohqc_test.o: ohqc_test.c ohqc.h ohqc_internal.h $(SUPERCOP_SRCS) $(PQCLEAN_SRCS)
 	$(CC) $(CFLAGS) -pthread -c $< -o $@
 
 ohqc_test: ohqc_test.o libohqc.a
-	$(CC) $(CFLAGS) -pthread $(LDFLAGS) -o $@ ohqc_test.o libohqc.a $(OS_LIBS)
+	$(CC) $(CFLAGS) -pthread $(BIN_LDFLAGS) $(LDFLAGS) -o $@ ohqc_test.o libohqc.a $(OS_LIBS)
 
 ohqc_zeroize_test.o: ohqc_zeroize_test.c ohqc.h ohqc_internal.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
 ohqc_zeroize_test: ohqc_zeroize_test.o libohqc.a
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ ohqc_zeroize_test.o libohqc.a $(OS_LIBS)
+	$(CC) $(CFLAGS) $(BIN_LDFLAGS) $(LDFLAGS) -o $@ ohqc_zeroize_test.o libohqc.a $(OS_LIBS)
 
 test-supercop:
 	@for src in $(SUPERCOP_SRCS); do \

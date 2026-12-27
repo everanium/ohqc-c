@@ -353,8 +353,8 @@ void ohqc_origami_permute512_purec(uint64_t state[8]) {
     }
 }
 
-static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_small_stack(void) {
-    uint64_t frame[256];
+static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_small_stack_noinline(void) {
+    uint64_t frame[1024];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
     memset(frame, 0, sizeof(frame));
@@ -362,6 +362,12 @@ static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_small_stack(void) {
 #else
     ohqc_secure_wipe(frame, sizeof(frame));
 #endif
+}
+
+static OHQC_ALWAYS_INLINE void ohqc_wipe_small_stack(void) {
+    ohqc_clobber_scratch_regs();
+    ohqc_wipe_small_stack_noinline();
+    ohqc_compiler_barrier();
 }
 
 void ohqc_origami_absorb_blocks_purec(
@@ -479,9 +485,9 @@ static void origami_sponge_absorb(origami_sponge256_t *sp, const uint8_t *in, si
         }
     }
     if (off + 32U <= len) {
-        size_t n_blk = (len - off) / 32U;
+        size_t n_blk = (len - off) >> 5U;
         ohqc_dispatch_origami_absorb_blocks(sp->st, &in[off], n_blk);
-        off += n_blk * 32U;
+        off += n_blk << 5U;
     }
     if (off < len) {
         size_t rem = len - off;
@@ -579,7 +585,7 @@ static OHQC_NOINLINE int origami_derive_spans(
     sp.st[4] ^= 0x8000000000000001ULL ^ (uint64_t)out_len;
     ohqc_dispatch_origami_permute512(sp.st);
 
-    full_blocks = out_len / 32U;
+    full_blocks = out_len >> 5U;
     tail_bytes = out_len & 31U;
     if (full_blocks > 0U) {
         ohqc_dispatch_origami_counter_xor(sp.st, out, 0ULL, full_blocks);
@@ -672,7 +678,7 @@ static OHQC_NOINLINE int origami_aont_core(
     if (m_len != 16U && m_len != 24U && m_len != 32U) {
         return -1;
     }
-    k_words = m_len / 8U;
+    k_words = m_len >> 3U;
     for (i = 0U; i < k_words; i++) {
         w[i] = ohqc_load_le64(&m[i * 8U]);
     }
@@ -794,7 +800,7 @@ static OHQC_NOINLINE int origami_aont_inv_core(
     if (mp_len != 16U && mp_len != 24U && mp_len != 32U) {
         return -1;
     }
-    k_words = mp_len / 8U;
+    k_words = mp_len >> 3U;
     for (i = 0U; i < k_words; i++) {
         w[i] = ohqc_load_le64(&mp[i * 8U]);
     }
@@ -1047,7 +1053,7 @@ static void poly_mul_karatsuba_ct( /* NOLINT(misc-no-recursion) */
     }
 }
 
-static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_leaf_stack(void) {
+static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_leaf_stack_noinline(void) {
     uint64_t frame[2560];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
@@ -1056,6 +1062,12 @@ static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_leaf_stack(void) {
 #else
     ohqc_secure_wipe(frame, sizeof(frame));
 #endif
+}
+
+static OHQC_ALWAYS_INLINE void ohqc_wipe_leaf_stack(void) {
+    ohqc_clobber_scratch_regs();
+    ohqc_wipe_leaf_stack_noinline();
+    ohqc_compiler_barrier();
 }
 
 /* Max padded limb count = 960 (OHQC-5), max workspace = 10*320 + 1240 = 4440 words. */
@@ -1325,7 +1337,7 @@ uint32_t ohqc_rs_decode_ct_purec(
     den_ok = 1U ^ den_zero;
     ok = deg_ok & cnt_ok & den_ok & syn_ok;
 
-    memcpy(msg_out, &corr[n1 - k], k);
+    ohqc_copy_bytes_ct(msg_out, &corr[n1 - k], k);
 
     ohqc_secure_wipe(syn, sizeof(syn));
     ohqc_secure_wipe(c_poly, sizeof(c_poly));
@@ -1333,11 +1345,12 @@ uint32_t ohqc_rs_decode_ct_purec(
     ohqc_secure_wipe(t_poly, sizeof(t_poly));
     ohqc_secure_wipe(omega, sizeof(omega));
     ohqc_secure_wipe(corr, sizeof(corr));
+    ohqc_clobber_scratch_regs();
     return ok;
 }
 
 void ohqc_fht128_decode_purec(
-    uint8_t *rx_out, const uint64_t *v_words, size_t n1, size_t m_dup) {
+    uint8_t *rx_out, uint16_t *margins_out, const uint64_t *v_words, size_t n1, size_t m_dup) {
     int32_t h[128];
     size_t w_off = 0U;
     size_t sym, d, j, step, i, u;
@@ -1354,7 +1367,8 @@ void ohqc_fht128_decode_purec(
             | (uint32_t)((lo0 >> 26U) & 64ULL)
             | (uint32_t)((hi0 & 1ULL) << 7U);
         uint32_t tie_mask = p ^ ((0U - y0) & 0xFFU);
-        uint32_t best_score = 0U;
+        uint32_t best1 = 0U;
+        uint32_t best2 = 0U;
         uint32_t raw_win, best_idx, best_neg;
 
         memset(h, 0, sizeof(h));
@@ -1384,32 +1398,311 @@ void ohqc_fht128_decode_purec(
         for (u = 0U; u < 128U; u++) {
             uint32_t raw = (uint32_t)h[u];
             uint32_t is_neg = raw >> 31U;
-            uint32_t neg_mask = 0U - is_neg;
+            uint32_t neg_mask = (uint32_t)ohqc_ct_mask_u64(is_neg);
             uint32_t av = (raw ^ neg_mask) - neg_mask;
             uint32_t neg_bit = (raw - y0) >> 31U;
             uint32_t score = ((av << 8U) | ((0x7FU ^ (uint32_t)u) << 1U) | neg_bit) ^ tie_mask;
-            uint32_t gt = (uint32_t)ohqc_ct_lt64((uint64_t)best_score, (uint64_t)score);
-            uint32_t m = 0U - gt;
-            best_score ^= m & (best_score ^ score);
+            uint32_t gt1 = (uint32_t)ohqc_ct_lt64((uint64_t)best1, (uint64_t)score);
+            uint32_t m1 = (uint32_t)ohqc_ct_mask_u64(gt1);
+            uint32_t lo = (score & ~m1) | (best1 & m1);
+            uint32_t gt2, m2;
+            best1 = (best1 & ~m1) | (score & m1);
+            gt2 = (uint32_t)ohqc_ct_lt64((uint64_t)best2, (uint64_t)lo);
+            m2 = (uint32_t)ohqc_ct_mask_u64(gt2);
+            best2 = (best2 & ~m2) | (lo & m2);
         }
-        raw_win = best_score ^ tie_mask;
+        raw_win = best1 ^ tie_mask;
         best_idx = (~raw_win >> 1U) & 0x7FU;
         best_neg = raw_win & 1U;
         rx_out[sym] = (uint8_t)(best_idx | (best_neg << 7U));
+        if (margins_out != NULL) {
+            margins_out[sym] = (uint16_t)((best1 >> 8U) - (best2 >> 8U));
+        }
     }
     ohqc_secure_wipe(h, sizeof(h));
 }
 
+/* Explicit constant-time 12-op SWAR popcount (zero LUTs, zero compiler popcount helper calls). */
+static inline uint32_t popcnt64_ct(uint64_t x) {
+    uint32_t s;
+    x -= (x >> 1U) & 0x5555555555555555ULL;
+    x = (x & 0x3333333333333333ULL) + ((x >> 2U) & 0x3333333333333333ULL);
+    x = (x + (x >> 4U)) & 0x0F0F0F0F0F0F0F0FULL;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : "+r"(x));
+#endif
+    s = (uint32_t)x + (uint32_t)(x >> 32U);
+    s += s >> 16U;
+    s += s >> 8U;
+    return s & 0x7FU;
+}
+
+/* Constant-time branchless RM(1,7) byte encoder (zero table lookups). */
+static inline void rm17_encode_byte_ct(uint8_t byte_val, uint64_t *rm0_out, uint64_t *rm1_out) {
+    uint32_t b = (uint32_t)byte_val;
+    uint64_t w0 = ohqc_ct_mask_u64((b >> 7U) & 1U)
+                ^ (ohqc_ct_mask_u64((b >> 0U) & 1U) & 0xAAAAAAAAAAAAAAAAULL)
+                ^ (ohqc_ct_mask_u64((b >> 1U) & 1U) & 0xCCCCCCCCCCCCCCCCULL)
+                ^ (ohqc_ct_mask_u64((b >> 2U) & 1U) & 0xF0F0F0F0F0F0F0F0ULL)
+                ^ (ohqc_ct_mask_u64((b >> 3U) & 1U) & 0xFF00FF00FF00FF00ULL)
+                ^ (ohqc_ct_mask_u64((b >> 4U) & 1U) & 0xFFFF0000FFFF0000ULL)
+                ^ (ohqc_ct_mask_u64((b >> 5U) & 1U) & 0xFFFFFFFF00000000ULL);
+    *rm0_out = w0;
+    *rm1_out = w0 ^ ohqc_ct_mask_u64((b >> 6U) & 1U);
+}
+
+uint32_t ohqc_gmd_rs_decode_ct_purec(
+    uint8_t *mp_out, const uint8_t *rx, const uint16_t *margins,
+    const uint64_t *w_words, size_t n1, size_t k, size_t delta,
+    size_t m_dup, const uint8_t *gen_poly) {
+    uint32_t order[96];
+    uint8_t syn[64];
+    uint8_t gamma[64];
+    uint8_t xi[64];
+    uint8_t c_poly[64];
+    uint8_t b_poly[64];
+    uint8_t t_poly[64];
+    uint8_t psi[64];
+    uint8_t omega[64];
+    uint8_t corr[96];
+    uint8_t cw_cand[96];
+    uint8_t mp_cand[32];
+    uint8_t best_msg[32];
+    size_t two_d = 2U * delta;
+    uint32_t best_dist = UINT32_C(0xFFFFFFFF);
+    uint32_t any_ok = 0U;
+    size_t u, j, s, i, t, n;
+
+    if (mp_out == NULL || rx == NULL || margins == NULL || w_words == NULL ||
+        gen_poly == NULL || n1 > 90U || k == 0U || k > 32U || n1 <= k ||
+        delta == 0U || delta > 29U) {
+        return 0U;
+    }
+
+    /* 1. Zero-secret-lookup erasure ranking at public loop counter u = 0..n1-1 */
+    for (u = 0U; u < n1; u++) {
+        order[u] = ((uint32_t)margins[u] << 16U)
+                 | ((uint32_t)u << 8U)
+                 | (uint32_t)gf256_pow_alpha_pub(u);
+    }
+    ohqc_batcher_sort_u32_ct(order, n1);
+
+    /* 2. One-time raw syndrome precomputation from un-zeroed rx */
+    memset(syn, 0, sizeof(syn));
+    for (j = 0U; j < two_d; j++) {
+        uint8_t aj = gf256_pow_alpha_pub(j + 1U);
+        uint8_t acc = 0U;
+        for (u = n1; u > 0U; u--) {
+            acc = (uint8_t)(gf256_mul_ct(acc, aj) ^ rx[u - 1U]);
+        }
+        syn[j] = acc;
+    }
+
+    /* 3. Full even erasure schedule s = 0, 2, 4, ..., two_d */
+    memset(gamma, 0, sizeof(gamma));
+    gamma[0] = 1U;
+    memset(best_msg, 0, sizeof(best_msg));
+
+    for (s = 0U; s <= two_d; s += 2U) {
+        size_t rem = two_d - s;
+        uint32_t l_err = 0U;
+        uint8_t b_val = 1U;
+        uint32_t total_deg, roots_found = 0U, den_zero = 0U;
+        uint8_t syn_re = 0U;
+        uint32_t deg_ok, cnt_ok, den_ok, syn_ok, trial_ok;
+        uint32_t dist = 0U, bad_mask, eff_dist, better, sel_mask32;
+
+        if (s >= 2U) {
+            uint8_t x0 = (uint8_t)(order[s - 2U] & 0xFFU);
+            uint8_t x1 = (uint8_t)(order[s - 1U] & 0xFFU);
+            for (i = s - 1U; i >= 1U; i--) {
+                gamma[i] ^= gf256_mul_ct(gamma[i - 1U], x0);
+            }
+            for (i = s; i >= 1U; i--) {
+                gamma[i] ^= gf256_mul_ct(gamma[i - 1U], x1);
+            }
+        }
+
+        /* Modified syndromes xi = gamma * syn mod X^two_d */
+        memset(xi, 0, sizeof(xi));
+        for (j = 0U; j < two_d; j++) {
+            size_t t_max = (s < j) ? s : j;
+            uint8_t acc = 0U;
+            for (t = 0U; t <= t_max; t++) {
+                acc ^= gf256_mul_ct(gamma[t], syn[j - t]);
+            }
+            xi[j] = acc;
+        }
+
+        /* Constant-time Berlekamp-Massey on xi[s .. two_d - 1] (rem iterations) */
+        memset(c_poly, 0, sizeof(c_poly));
+        memset(b_poly, 0, sizeof(b_poly));
+        c_poly[0] = 1U;
+        b_poly[0] = 1U;
+        for (n = 0U; n < rem; n++) {
+            uint8_t d = xi[s + n];
+            uint8_t coef;
+            uint32_t d_nz, two_l_le_n, swap_cond, swap_mask, new_l;
+
+            for (i = 1U; i <= n; i++) {
+                uint32_t i_le_l = (uint32_t)(1ULL ^ ohqc_ct_lt64((uint64_t)l_err, (uint64_t)i));
+                uint8_t mask8 = (uint8_t)ohqc_ct_mask_u64(i_le_l);
+                d ^= (uint8_t)(gf256_mul_ct(c_poly[i], xi[s + n - i]) & mask8);
+            }
+
+            memcpy(t_poly, c_poly, rem + 1U);
+            coef = gf256_mul_ct(d, gf256_inv_ct(b_val));
+
+            for (i = rem; i > 0U; i--) {
+                b_poly[i] = b_poly[i - 1U];
+            }
+            b_poly[0] = 0U;
+
+            for (i = 0U; i <= rem; i++) {
+                c_poly[i] ^= gf256_mul_ct(coef, b_poly[i]);
+            }
+
+            d_nz = 1U ^ ohqc_ct_eq_u32((uint32_t)d, 0U);
+            two_l_le_n = (uint32_t)(1ULL ^ ohqc_ct_lt64((uint64_t)n, 2ULL * (uint64_t)l_err));
+            swap_cond = d_nz & two_l_le_n;
+            swap_mask = (uint32_t)ohqc_ct_mask_u64(swap_cond);
+
+            for (i = 0U; i <= rem; i++) {
+                uint32_t m8 = swap_mask & 0xFFU;
+                b_poly[i] = (uint8_t)((uint32_t)b_poly[i] ^ (m8 & ((uint32_t)b_poly[i] ^ (uint32_t)t_poly[i])));
+            }
+            new_l = (uint32_t)(n + 1U) - l_err;
+            l_err ^= swap_mask & (l_err ^ new_l);
+            b_val = (uint8_t)((uint32_t)b_val ^ ((swap_mask & 0xFFU) & ((uint32_t)b_val ^ (uint32_t)d)));
+        }
+
+        /* Combined errata locator psi = gamma * c_poly (deg <= two_d) */
+        memset(psi, 0, sizeof(psi));
+        for (i = 0U; i <= s; i++) {
+            uint8_t gi = gamma[i];
+            for (j = 0U; j <= rem; j++) {
+                psi[i + j] ^= gf256_mul_ct(gi, c_poly[j]);
+            }
+        }
+        total_deg = (uint32_t)s + l_err;
+
+        /* Errata evaluator omega = (psi * syn mod X^two_d) masked to < total_deg */
+        memset(omega, 0, sizeof(omega));
+        for (j = 0U; j < two_d; j++) {
+            uint8_t acc = 0U;
+            uint32_t j_lt_deg = (uint32_t)ohqc_ct_lt64((uint64_t)j, (uint64_t)total_deg);
+            uint8_t mask8 = (uint8_t)ohqc_ct_mask_u64(j_lt_deg);
+            for (t = 0U; t <= j; t++) {
+                acc ^= gf256_mul_ct(psi[t], syn[j - t]);
+            }
+            omega[j] = (uint8_t)(acc & mask8);
+        }
+
+        /* Degree-two_d Chien search + Forney error/erasure evaluation */
+        memcpy(corr, rx, n1);
+        for (u = 0U; u < n1; u++) {
+            uint8_t x_inv = gf256_pow_alpha_pub((u == 0U) ? 0U : (255U - u));
+            uint8_t eval_c = 0U;
+            uint8_t num = 0U;
+            uint8_t x_inv_sq = gf256_sq_ct(x_inv);
+            uint8_t den = 0U;
+            uint8_t x_pow = 1U;
+            uint8_t err_mag, apply_mask;
+            uint32_t is_root, den_is_zero;
+
+            for (i = two_d + 1U; i > 0U; i--) {
+                eval_c = (uint8_t)(gf256_mul_ct(eval_c, x_inv) ^ psi[i - 1U]);
+            }
+            is_root = ohqc_ct_eq_u32((uint32_t)eval_c, 0U);
+            roots_found += is_root;
+
+            for (j = two_d; j > 0U; j--) {
+                num = (uint8_t)(gf256_mul_ct(num, x_inv) ^ omega[j - 1U]);
+            }
+            for (i = 1U; i < two_d; i += 2U) {
+                den ^= gf256_mul_ct(psi[i], x_pow);
+                x_pow = gf256_mul_ct(x_pow, x_inv_sq);
+            }
+
+            den_is_zero = ohqc_ct_eq_u32((uint32_t)den, 0U);
+            den_zero |= (is_root & den_is_zero);
+            err_mag = gf256_mul_ct(num, gf256_inv_ct(den));
+            apply_mask = (uint8_t)ohqc_ct_mask_u64(is_root & (1U ^ den_is_zero));
+            corr[u] ^= (uint8_t)(err_mag & apply_mask);
+        }
+
+        /* Full syndrome re-verification & 4-gate trial validity */
+        for (j = 0U; j < two_d; j++) {
+            uint8_t aj = gf256_pow_alpha_pub(j + 1U);
+            uint8_t acc = 0U;
+            for (u = n1; u > 0U; u--) {
+                acc = (uint8_t)(gf256_mul_ct(acc, aj) ^ corr[u - 1U]);
+            }
+            syn_re |= acc;
+        }
+
+        deg_ok = (uint32_t)(1ULL ^ ohqc_ct_lt64((uint64_t)rem, 2ULL * (uint64_t)l_err));
+        cnt_ok = ohqc_ct_eq_u32(roots_found, total_deg);
+        den_ok = 1U ^ den_zero;
+        syn_ok = ohqc_ct_eq_u32((uint32_t)syn_re, 0U);
+        trial_ok = deg_ok & cnt_ok & den_ok & syn_ok;
+        ohqc_copy_bytes_ct(mp_cand, &corr[n1 - k], k);
+
+        /* Forward re-encode & binary concatenated Hamming distance */
+        ohqc_rs_encode_purec(cw_cand, mp_cand, n1, k, delta, gen_poly);
+        for (u = 0U; u < n1; u++) {
+            uint64_t rm0, rm1;
+            size_t rep;
+            rm17_encode_byte_ct(cw_cand[u], &rm0, &rm1);
+            for (rep = 0U; rep < m_dup; rep++) {
+                size_t w_base = (u * m_dup + rep) * 2U;
+                dist += popcnt64_ct(w_words[w_base + 0U] ^ rm0)
+                      + popcnt64_ct(w_words[w_base + 1U] ^ rm1);
+            }
+        }
+
+        /* Constant-time minimum-distance selection (s1 < s2 tie-break) */
+        bad_mask = (uint32_t)ohqc_ct_mask_u64(1U ^ trial_ok);
+        eff_dist = dist | bad_mask;
+        better = (uint32_t)ohqc_ct_lt64((uint64_t)eff_dist, (uint64_t)best_dist) & trial_ok;
+        sel_mask32 = (uint32_t)ohqc_ct_mask_u64(better);
+        for (i = 0U; i < k; i++) {
+            uint32_t sm8 = sel_mask32 & 0xFFU;
+            best_msg[i] = (uint8_t)((uint32_t)best_msg[i] ^ (sm8 & ((uint32_t)best_msg[i] ^ (uint32_t)mp_cand[i])));
+        }
+        best_dist = (best_dist & ~sel_mask32) | (eff_dist & sel_mask32);
+        any_ok |= trial_ok;
+    }
+
+    ohqc_copy_bytes_ct(mp_out, best_msg, k);
+
+    ohqc_secure_wipe(order, sizeof(order));
+    ohqc_secure_wipe(syn, sizeof(syn));
+    ohqc_secure_wipe(gamma, sizeof(gamma));
+    ohqc_secure_wipe(xi, sizeof(xi));
+    ohqc_secure_wipe(c_poly, sizeof(c_poly));
+    ohqc_secure_wipe(b_poly, sizeof(b_poly));
+    ohqc_secure_wipe(t_poly, sizeof(t_poly));
+    ohqc_secure_wipe(psi, sizeof(psi));
+    ohqc_secure_wipe(omega, sizeof(omega));
+    ohqc_secure_wipe(corr, sizeof(corr));
+    ohqc_secure_wipe(cw_cand, sizeof(cw_cand));
+    ohqc_secure_wipe(mp_cand, sizeof(mp_cand));
+    ohqc_secure_wipe(best_msg, sizeof(best_msg));
+    ohqc_clobber_scratch_regs();
+    return any_ok;
+}
+
 /* =========================================================================
- * 6. Constant-Time 192-bit Multiply-High, Batcher Sort, & SampleFixedWeightCT
+ * 6. Constant-Time 320-bit Multiply-High, Batcher Sort, & SampleFixedWeightCT
  * ========================================================================= */
 
-/* Computes floor(U * bound_exclusive / 2^192) where U is 24-byte LE192 and bound <= 57637. */
-static uint32_t multiply_high_192(const uint8_t *stream, size_t offset, uint32_t bound_exclusive) {
+/* Computes floor(U * bound_exclusive / 2^320) where U is 40-byte LE320 and bound <= 57637. */
+static uint32_t multiply_high_320(const uint8_t *stream, size_t offset, uint32_t bound_exclusive) {
     uint64_t carry = 0ULL;
     uint64_t b = (uint64_t)bound_exclusive;
     size_t i;
-    for (i = 0U; i < 6U; i++) {
+    for (i = 0U; i < 10U; i++) {
         uint64_t limb = (uint64_t)ohqc_load_le32(&stream[offset + i * 4U]);
         uint64_t prod = limb * b + carry;
         carry = prod >> 32U;
@@ -1417,7 +1710,7 @@ static uint32_t multiply_high_192(const uint8_t *stream, size_t offset, uint32_t
     return (uint32_t)carry;
 }
 
-static void batcher_sort_u32_ct(uint32_t *a, size_t len) {
+void ohqc_batcher_sort_u32_ct(uint32_t *a, size_t len) {
     size_t p, i;
     size_t top = 1U;
     if (len <= 1U) {
@@ -1438,7 +1731,7 @@ static void batcher_sort_u32_ct(uint32_t *a, size_t len) {
                     uint32_t x = a[i];
                     uint32_t y = a[i + d];
                     uint32_t lt = (uint32_t)ohqc_ct_lt64((uint64_t)y, (uint64_t)x);
-                    uint32_t mask = 0U - lt;
+                    uint32_t mask = (uint32_t)ohqc_ct_mask_u64(lt);
                     uint32_t diff = mask & (x ^ y);
                     a[i] = x ^ diff;
                     a[i + d] = y ^ diff;
@@ -1473,8 +1766,8 @@ static inline uint64_t ct_single_bit64(uint32_t bit_pos) {
     return v;
 }
 
-OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_scatter_spill_stack(void) {
-    uint64_t frame[256];
+OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_scatter_spill_stack_noinline(void) {
+    uint64_t frame[1024];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
     memset(frame, 0, sizeof(frame));
@@ -1625,7 +1918,13 @@ static OHQC_NOINLINE void scatter_butterfly_expand_purec(
         }
     }
 
-    memcpy(words_out, bf_mask, w_count * sizeof(uint64_t));
+    for (j = 0U; j < w_count; j++) {
+        uint64_t v = bf_mask[j];
+#if defined(__GNUC__) || defined(__clang__)
+        __asm__ __volatile__("" : "+r"(v));
+#endif
+        words_out[j] = v;
+    }
 }
 
 /*
@@ -1652,6 +1951,7 @@ void ohqc_scatter_support_purec(
     if (w_start != 0U || w_count <= 32U || w_count > 1024U || omega > 256U) {
         scatter_direct_sweep_purec(words_out, w_start, w_count, w_idx, bit_masks, omega);
         ohqc_wipe_scatter_spill_stack();
+        ohqc_clobber_scratch_regs();
         return;
     }
 
@@ -1664,7 +1964,11 @@ void ohqc_scatter_support_purec(
     ohqc_secure_wipe(bf_mask, net_n * sizeof(uint64_t));
     ohqc_secure_wipe(bf_tag, net_n * sizeof(uint32_t));
     ohqc_wipe_scatter_spill_stack();
+    ohqc_clobber_scratch_regs();
 }
+
+typedef char ohqc_static_assert_omega5_stream[
+    (OHQC5_OMEGA_R >= OHQC5_OMEGA && OHQC5_OMEGA_R >= OHQC5_OMEGA_E) ? 1 : -1];
 
 static OHQC_NOINLINE void sample_fixed_weight_ct_spans(
     uint64_t *words_out,
@@ -1672,17 +1976,17 @@ static OHQC_NOINLINE void sample_fixed_weight_ct_spans(
     const uint8_t *seed, size_t seed_len,
     const byte_span_t *ctx_spans, size_t num_ctx_spans,
     size_t n_bits, size_t omega, size_t w_count) {
-    uint8_t stream[24U * OHQC5_OMEGA_R];
+    uint8_t stream[40U * OHQC5_OMEGA_R];
     uint32_t pos[OHQC5_OMEGA_R];
     uint32_t w_idx[OHQC5_OMEGA_R];
     uint64_t bit_masks[OHQC5_OMEGA_R];
     size_t k, j;
 
-    (void)origami_derive_spans(stream, 24U * omega, dom, dom_len, seed, seed_len, ctx_spans, num_ctx_spans);
+    (void)origami_derive_spans(stream, 40U * omega, dom, dom_len, seed, seed_len, ctx_spans, num_ctx_spans);
 
     for (k = 0U; k < omega; k++) {
         uint32_t m = (uint32_t)(n_bits - omega + k);
-        uint32_t r = multiply_high_192(stream, k * 24U, m + 1U);
+        uint32_t r = multiply_high_320(stream, k * 40U, m + 1U);
         uint32_t found = 0U;
         uint32_t mask;
         for (j = 0U; j < k; j++) {
@@ -1692,7 +1996,7 @@ static OHQC_NOINLINE void sample_fixed_weight_ct_spans(
         pos[k] = r ^ (mask & (r ^ m));
     }
 
-    batcher_sort_u32_ct(pos, omega);
+    ohqc_batcher_sort_u32_ct(pos, omega);
 
     for (k = 0U; k < omega; k++) {
         w_idx[k] = pos[k] >> 6U;
@@ -1705,7 +2009,7 @@ static OHQC_NOINLINE void sample_fixed_weight_ct_spans(
         memset(words_out, 0, w_count * sizeof(uint64_t));
     }
 
-    ohqc_secure_wipe(stream, 24U * omega);
+    ohqc_secure_wipe(stream, 40U * omega);
     ohqc_secure_wipe(pos, omega * sizeof(uint32_t));
     ohqc_secure_wipe(w_idx, omega * sizeof(uint32_t));
     ohqc_secure_wipe(bit_masks, omega * sizeof(uint64_t));
@@ -1767,7 +2071,7 @@ static const ohqc_suite_params_t g_params_ohqc5 = {
 };
 
 static void pack_poly_n(uint8_t *out, const uint64_t *words, size_t w_count, size_t u_bytes) {
-    size_t full_words = u_bytes / 8U;
+    size_t full_words = u_bytes >> 3U;
     size_t rem_bytes = u_bytes & 7U;
     size_t i;
 
@@ -1783,7 +2087,7 @@ static void pack_poly_n(uint8_t *out, const uint64_t *words, size_t w_count, siz
 }
 
 static void unpack_poly_n(uint64_t *words, const uint8_t *buf, size_t u_bytes, size_t w_count, uint64_t top_mask) {
-    size_t full_words = u_bytes / 8U;
+    size_t full_words = u_bytes >> 3U;
     size_t rem_bytes = u_bytes & 7U;
     size_t i;
 
@@ -1867,8 +2171,8 @@ static void expand_h_poly(uint64_t *h_out, const uint8_t seed_pk[32], const ohqc
 }
 
 static void absorb_bytes_256_once(uint64_t st[8], const uint8_t *data, size_t len) {
-    size_t full = len / 32U;
-    size_t rem = len - full * 32U;
+    size_t full = len >> 5U;
+    size_t rem = len & 31U;
     uint8_t tail[32];
 
     if (full > 0U) {
@@ -1934,7 +2238,7 @@ static void keyed_shake256_acc_eval(
     hash_tagged_spans(tag_out, 64U, spans, 5U);
 }
 
-static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_kem_stack(void) {
+static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_kem_stack_noinline(void) {
     uint64_t frame[4096];
 #if defined(__GNUC__) || defined(__clang__)
     const void *fp = __builtin_frame_address(0);
@@ -1943,6 +2247,12 @@ static OHQC_NOINLINE OHQC_NO_STACK_PROTECTOR void ohqc_wipe_kem_stack(void) {
 #else
     ohqc_secure_wipe(frame, sizeof(frame));
 #endif
+}
+
+static OHQC_ALWAYS_INLINE void ohqc_wipe_kem_stack(void) {
+    ohqc_clobber_scratch_regs();
+    ohqc_wipe_kem_stack_noinline();
+    ohqc_compiler_barrier();
 }
 
 static OHQC_NOINLINE void encrypt_from_seed_core(
@@ -2132,7 +2442,7 @@ static OHQC_NOINLINE void encaps_pk_derand_core(
     uint8_t enc_seed[64];
     byte_span_t spans[5];
 
-    memcpy(m, coins, p->k);
+    ohqc_copy_bytes_ct(m, coins, p->k);
     memcpy(salt, coins + p->k, 16U);
 
     spans[0].ptr = tag_g;
@@ -2188,6 +2498,7 @@ static OHQC_NOINLINE void decaps_core(
     uint8_t u_p[OHQC5_U_BYTES];
     uint8_t v_p[OHQC5_V_BYTES];
     uint8_t rx[OHQC5_N1];
+    uint16_t margins[OHQC5_N1];
     uint8_t mp[OHQC5_K];
     uint8_t m[OHQC5_K];
     uint8_t enc_seed_p[64];
@@ -2218,9 +2529,10 @@ static OHQC_NOINLINE void decaps_core(
         poly_b[i] ^= poly_a[i];
     }
 
-    /* 2. Decode Dup_m-RM(1,7) + Reed-Solomon + OrigamiAONTInv */
-    ohqc_dispatch_fht128_decode(rx, poly_b, p->n1, p->m_dup);
-    rs_ok = ohqc_dispatch_rs_decode_ct(mp, rx, p->n1, p->k, p->delta);
+    /* 2. Decode Dup_m-RM(1,7) + Soft-Margin GMD-RS + OrigamiAONTInv */
+    ohqc_dispatch_fht128_decode(rx, margins, poly_b, p->n1, p->m_dup);
+    rs_ok = ohqc_dispatch_gmd_rs_decode_ct(
+        mp, rx, margins, poly_b, p->n1, p->k, p->delta, p->m_dup, p->rs_gen);
     (void)origami_aont_inv_core(m, mp, p->k, p->name, pk_digest, salt);
 
     /* 3. Unconditional Fujisaki-Okamoto re-encryption */
@@ -2309,6 +2621,7 @@ static OHQC_NOINLINE void decaps_core(
     ohqc_secure_wipe(u_p, p->u_bytes);
     ohqc_secure_wipe(v_p, p->v_bytes);
     ohqc_secure_wipe(rx, sizeof(rx));
+    ohqc_secure_wipe(margins, sizeof(margins));
     ohqc_secure_wipe(mp, sizeof(mp));
     ohqc_secure_wipe(m, sizeof(m));
     ohqc_secure_wipe(enc_seed_p, sizeof(enc_seed_p));
@@ -2368,9 +2681,9 @@ static OHQC_NOINLINE void decaps_core(
         if (pk == NULL || dk_seed == NULL || seed == NULL) { \
             return -1; \
         } \
-        memcpy(seed_copy, seed, 32U); \
+        ohqc_copy_bytes_ct(seed_copy, seed, 32U); \
         sk_expand_core(h_poly, s_poly, x_poly, y_poly, pk, NULL, NULL, NULL, seed_copy, &(PARAMS)); \
-        memcpy(dk_seed, seed_copy, 32U); \
+        ohqc_copy_bytes_ct(dk_seed, seed_copy, 32U); \
         ohqc_secure_wipe(seed_copy, sizeof(seed_copy)); \
         ohqc_secure_wipe(h_poly, sizeof(h_poly)); \
         ohqc_secure_wipe(s_poly, sizeof(s_poly)); \

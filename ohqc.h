@@ -3,6 +3,14 @@
  *
  * Dual-licensed under Apache-2.0 OR MIT.
  * See LICENSE-APACHE and LICENSE-MIT for details.
+ *
+ * OHQC (Origami-Hardened Hamming Quasi-Cyclic Post-Quantum KEM: OHQC-1,
+ * OHQC-3, OHQC-5) C99 public interface: elevated max-key / quantum-balanced
+ * Hamming weights (73/76, 109/116, 141/152) at zero wire-byte overhead vs
+ * FIPS 207 HQC, constant-time coset-equivariant Soft-Margin GMD-RS decoding,
+ * 320-bit division-free Robert Floyd fixed-weight sampling, Origami-512
+ * dual-stream symmetric schedule, wide-block OrigamiAONT pre-conditioning,
+ * and dual blinded Fujisaki-Okamoto ciphertext verification.
  */
 
 #ifndef OHQC_H
@@ -39,11 +47,11 @@ extern "C" {
  * 1. Version & Size Constants
  * ========================================================================= */
 
-#define OHQC_VERSION                    "0.1.3"
-#define OHQC_VERSION_STRING             "0.1.3"
+#define OHQC_VERSION                    "0.2.0"
+#define OHQC_VERSION_STRING             "0.2.0"
 #define OHQC_VERSION_MAJOR              0
-#define OHQC_VERSION_MINOR              1
-#define OHQC_VERSION_PATCH              3
+#define OHQC_VERSION_MINOR              2
+#define OHQC_VERSION_PATCH              0
 
 /* Common seed, digest, salt, and shared-secret sizes (bytes) */
 #define OHQC_SECRET_KEY_SEED_SIZE       32
@@ -54,13 +62,13 @@ extern "C" {
 #define OHQC_PK_DIGEST_SIZE             32
 #define OHQC_BLIND_SEED_SIZE            32
 
-/* OHQC-1 (NIST Security Category 1: n = 17669, DFR = 2^-127.9) */
+/* OHQC-1 (NIST Security Category 1: n = 17669, omega = 73, omega_r = omega_e = 76, Certified Model-2 GMD-RS DFR <= 2^-138.53) */
 #define OHQC1_N                         17669
 #define OHQC1_WORDS                     277
 #define OHQC1_TOP_BITS                  5
 #define OHQC1_TOP_MASK                  0x1FULL
 #define OHQC1_U_BYTES                   2209
-#define OHQC1_OMEGA                     67
+#define OHQC1_OMEGA                     73
 #define OHQC1_OMEGA_R                   76
 #define OHQC1_OMEGA_E                   76
 #define OHQC1_N1                        46
@@ -82,15 +90,15 @@ extern "C" {
 #define OHQC1_COINS_SIZE                32
 #define OHQC1_ENCAPS_COINS_SIZE         32
 
-/* OHQC-3 (NIST Security Category 3: n = 35851, DFR = 2^-196.4) */
+/* OHQC-3 (NIST Security Category 3: n = 35851, omega = 109, omega_r = omega_e = 116, Certified Model-2 GMD-RS DFR <= 2^-204.58) */
 #define OHQC3_N                         35851
 #define OHQC3_WORDS                     561
 #define OHQC3_TOP_BITS                  11
 #define OHQC3_TOP_MASK                  0x7FFULL
 #define OHQC3_U_BYTES                   4482
-#define OHQC3_OMEGA                     101
-#define OHQC3_OMEGA_R                   114
-#define OHQC3_OMEGA_E                   114
+#define OHQC3_OMEGA                     109
+#define OHQC3_OMEGA_R                   116
+#define OHQC3_OMEGA_E                   116
 #define OHQC3_N1                        56
 #define OHQC3_K                         24
 #define OHQC3_DELTA                     16
@@ -110,15 +118,15 @@ extern "C" {
 #define OHQC3_COINS_SIZE                40
 #define OHQC3_ENCAPS_COINS_SIZE         40
 
-/* OHQC-5 (NIST Security Category 5: n = 57637, DFR = 2^-257.0) */
+/* OHQC-5 (NIST Security Category 5: n = 57637, omega = 141, omega_r = omega_e = 152, Certified Model-2 GMD-RS DFR <= 2^-263.31) */
 #define OHQC5_N                         57637
 #define OHQC5_WORDS                     901
 #define OHQC5_TOP_BITS                  37
 #define OHQC5_TOP_MASK                  0x1FFFFFFFFFULL
 #define OHQC5_U_BYTES                   7205
-#define OHQC5_OMEGA                     132
-#define OHQC5_OMEGA_R                   150
-#define OHQC5_OMEGA_E                   150
+#define OHQC5_OMEGA                     141
+#define OHQC5_OMEGA_R                   152
+#define OHQC5_OMEGA_E                   152
 #define OHQC5_N1                        90
 #define OHQC5_K                         32
 #define OHQC5_DELTA                     29
@@ -151,7 +159,7 @@ typedef enum {
     OHQC_TIER_ARM64  = 5
 } ohqc_tier_t;
 
-/* Returns the library semantic version string ("0.1.3"). */
+/* Returns the library semantic version string ("0.2.0"). */
 OHQC_API const char *ohqc_version(void);
 
 /* Returns the name of the active dispatch tier ("avx512", "avx2", "pclmul",
@@ -180,7 +188,7 @@ OHQC_API int ohqc_set_tier_code(ohqc_tier_t id);
 OHQC_API bool ohqc_tier_supported(ohqc_tier_t tier);
 
 /* Returns true if hardware acceleration is available and currently active
- * (i.e. ohqc_tier_code() != OHQC_TIER_PUREC). */
+ * (ohqc_tier_code() != OHQC_TIER_PUREC). */
 OHQC_API bool ohqc_use_hardware_acceleration(void);
 
 /* Runs deterministic Known-Answer Tests (KATs) across Origami primitives and

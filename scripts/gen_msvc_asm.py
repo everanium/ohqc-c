@@ -18,8 +18,10 @@ C_REPO = Path(__file__).resolve().parent.parent
 MASM_MNEMONIC_MAP = {
     "movabsq": "mov",
     "movl": "mov",
+    "movw": "mov",
     "movb": "mov",
     "movzbl": "movzx",
+    "movzwl": "movzx",
     "xorq": "xor",
     "xorl": "xor",
     "xorb": "xor",
@@ -161,7 +163,7 @@ def infer_mem_ptr_prefix(mnem: str, ops: list[str]) -> str:
         return ""
     if mnem in ("movzbl", "xorb", "movb", "vpextrb", "setne", "setbe", "sete"):
         return "BYTE PTR "
-    if mnem == "kmovw":
+    if mnem in ("kmovw", "movw", "movzwl"):
         return "WORD PTR "
     if mnem in (
         "movq", "vmovq", "kmovq", "xorq", "addq", "subq", "cmpq", "sbbq",

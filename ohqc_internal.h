@@ -33,10 +33,12 @@
 #endif
 #define OHQC_ALIGN64 __declspec(align(64))
 #define OHQC_NOINLINE __declspec(noinline)
+#define OHQC_ALWAYS_INLINE __forceinline
 #define OHQC_NO_STACK_PROTECTOR __declspec(safebuffers)
 #define OHQC_INTERNAL
 #elif defined(__clang__)
 #define OHQC_ALIGN64 __attribute__((aligned(64)))
+#define OHQC_ALWAYS_INLINE inline __attribute__((always_inline))
 #if __has_attribute(noipa)
 #define OHQC_NOINLINE __attribute__((noinline, noipa))
 #else
@@ -54,6 +56,7 @@
 #endif
 #elif defined(__GNUC__)
 #define OHQC_ALIGN64 __attribute__((aligned(64)))
+#define OHQC_ALWAYS_INLINE inline __attribute__((always_inline))
 #if __has_attribute(noipa) || (__GNUC__ >= 8)
 #define OHQC_NOINLINE __attribute__((noinline, noipa))
 #else
@@ -74,6 +77,7 @@
 #else
 #define OHQC_ALIGN64
 #define OHQC_NOINLINE
+#define OHQC_ALWAYS_INLINE inline
 #define OHQC_NO_STACK_PROTECTOR
 #define OHQC_INTERNAL
 #endif
@@ -113,6 +117,33 @@ static inline void ohqc_secure_wipe(void *ptr, size_t len) {
 #if defined(_MSC_VER)
     _ReadWriteBarrier();
 #endif
+#endif
+}
+
+/* Constant-time byte copy preventing lazy-PLT memcpy calls and wide SIMD register loads. */
+static OHQC_ALWAYS_INLINE void ohqc_copy_bytes_ct(uint8_t *dst, const uint8_t *src, size_t len) {
+    uint32_t v = 0U;
+    size_t i;
+    for (i = 0U; i < len; i++) {
+        v = (uint32_t)src[i];
+#if defined(__GNUC__) || defined(__clang__)
+        __asm__ __volatile__("" : "+r"(v));
+#else
+        {
+            volatile uint32_t czero = 0U;
+            v ^= czero;
+        }
+#endif
+        dst[i] = (uint8_t)v;
+    }
+    v = 0U;
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : "+r"(v));
+#else
+    {
+        volatile uint32_t csink = v;
+        (void)csink;
+    }
 #endif
 }
 
@@ -621,7 +652,12 @@ OHQC_INTERNAL void ohqc_scatter_coalesce_compact_ct(
     uint64_t *bf_mask, uint32_t *bf_tag, uint32_t *dist,
     const uint32_t *w_idx, const uint64_t *bit_masks,
     size_t omega, size_t net_n);
-OHQC_INTERNAL void ohqc_wipe_scatter_spill_stack(void);
+OHQC_INTERNAL void ohqc_wipe_scatter_spill_stack_noinline(void);
+static OHQC_ALWAYS_INLINE void ohqc_wipe_scatter_spill_stack(void) {
+    ohqc_clobber_scratch_regs();
+    ohqc_wipe_scatter_spill_stack_noinline();
+    ohqc_compiler_barrier();
+}
 OHQC_INTERNAL void ohqc_scatter_support_purec(
     uint64_t *words_out, size_t w_start, size_t w_count,
     const uint32_t *w_idx, const uint64_t *bit_masks, size_t omega);
@@ -632,16 +668,21 @@ OHQC_INTERNAL void ohqc_origami_acc_eval(
     const uint64_t rho_orig[8]);
 OHQC_INTERNAL void ohqc_poly_mul_mod_purec(
     uint64_t *out, const uint64_t *a, const uint64_t *b, size_t w_count, size_t n_bits);
+OHQC_INTERNAL void ohqc_batcher_sort_u32_ct(uint32_t *a, size_t len);
 OHQC_INTERNAL void ohqc_fht128_decode_purec(
-    uint8_t *rx_out, const uint64_t *v_words, size_t n1, size_t m_dup);
+    uint8_t *rx_out, uint16_t *margins_out, const uint64_t *v_words, size_t n1, size_t m_dup);
 OHQC_INTERNAL void ohqc_rs_encode_purec(
     uint8_t *cw_out, const uint8_t *msg, size_t n1, size_t k, size_t delta, const uint8_t *gen_poly);
 OHQC_INTERNAL uint32_t ohqc_rs_decode_ct_purec(
     uint8_t *msg_out, const uint8_t *rx, size_t n1, size_t k, size_t delta);
+OHQC_INTERNAL uint32_t ohqc_gmd_rs_decode_ct_purec(
+    uint8_t *mp_out, const uint8_t *rx, const uint16_t *margins,
+    const uint64_t *w_words, size_t n1, size_t k, size_t delta,
+    size_t m_dup, const uint8_t *gen_poly);
 OHQC_INTERNAL void ohqc_keccak_f1600_purec(uint64_t state[25]);
 
 /* =========================================================================
- * Architecture Dispatch Entrypoints (ohqc_{amd64,arm64,other}.c)
+ * Architecture Dispatch Entrypoints (ohqc_amd64.c, ohqc_arm64.c, ohqc_other.c)
  * ========================================================================= */
 
 OHQC_INTERNAL void ohqc_dispatch_origami_permute512(uint64_t state[8]);
@@ -655,11 +696,15 @@ OHQC_INTERNAL void ohqc_dispatch_scatter_support(
 OHQC_INTERNAL void ohqc_dispatch_poly_mul_mod(
     uint64_t *out, const uint64_t *a, const uint64_t *b, size_t w_count, size_t n_bits);
 OHQC_INTERNAL void ohqc_dispatch_fht128_decode(
-    uint8_t *rx_out, const uint64_t *v_words, size_t n1, size_t m_dup);
+    uint8_t *rx_out, uint16_t *margins_out, const uint64_t *v_words, size_t n1, size_t m_dup);
 OHQC_INTERNAL void ohqc_dispatch_rs_encode(
     uint8_t *cw_out, const uint8_t *msg, size_t n1, size_t k, size_t delta, const uint8_t *gen_poly);
 OHQC_INTERNAL uint32_t ohqc_dispatch_rs_decode_ct(
     uint8_t *msg_out, const uint8_t *rx, size_t n1, size_t k, size_t delta);
+OHQC_INTERNAL uint32_t ohqc_dispatch_gmd_rs_decode_ct(
+    uint8_t *mp_out, const uint8_t *rx, const uint16_t *margins,
+    const uint64_t *w_words, size_t n1, size_t k, size_t delta,
+    size_t m_dup, const uint8_t *gen_poly);
 OHQC_INTERNAL void ohqc_dispatch_keccak_f1600(uint64_t state[25]);
 
 #endif /* OHQC_INTERNAL_H */

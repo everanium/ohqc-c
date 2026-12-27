@@ -7,7 +7,7 @@ Microsoft MASM/ARMASM64 (msvc/ohqc_amd64.asm, msvc/ohqc_arm64.asm),
 and compiled ELF/COFF object files (.o / .obj).
 
 Verifies:
-1. Complete function inventory across all 30 x86-64 and 11 ARM64 assembly kernels.
+1. Complete function inventory across all 37 x86-64 and 12 ARM64 assembly kernels.
 2. Epilogue register zeroization (100% of touched vector, opmask, and volatile GPRs wiped before RET).
 3. Zero legacy-SSE instructions inside VEX/EVEX functions (no AVX-SSE transition penalties).
 4. Zero 0x62 EVEX instruction bytes in any non-AVX-512 kernel (avx2, sse41, ssse3, pclmul, gpr_amd64).
@@ -49,12 +49,19 @@ EXPECTED_X86_KERNELS = [
     "ohqc_scatter_support_sse41",
     "ohqc_gf256_rs_encode_gfni",
     "ohqc_rs_decode_ct_gfni",
+    "ohqc_gf256_syn64_gfni",
+    "ohqc_gmd_rs_trial_ct_gfni",
     "ohqc_gf256_rs_encode_avx2",
     "ohqc_gf256_rs_encode_ssse3",
     "ohqc_gf256_mul_acc_avx2",
     "ohqc_gf256_mul_acc_ssse3",
     "ohqc_gf256_rs_encode_gfni_avx2",
     "ohqc_rs_decode_ct_gfni_avx2",
+    "ohqc_gf256_syn64_gfni_avx2",
+    "ohqc_gmd_rs_trial_ct_gfni_avx2",
+    "ohqc_rm17_xor_popcnt_avx512",
+    "ohqc_rm17_xor_popcnt_avx2",
+    "ohqc_rm17_xor_popcnt_ssse3",
     "ohqc_fht128_decode_avx512",
     "ohqc_fht128_decode_avx2",
     "ohqc_fht128_decode_sse41",
@@ -71,13 +78,21 @@ X86_AVX512_EVEX_KERNELS = {
     "ohqc_scatter_support_avx512",
     "ohqc_gf256_rs_encode_gfni",
     "ohqc_rs_decode_ct_gfni",
+    "ohqc_gf256_syn64_gfni",
+    "ohqc_gmd_rs_trial_ct_gfni",
+    "ohqc_rm17_xor_popcnt_avx512",
     "ohqc_fht128_decode_avx512",
     "ohqc_keccak_f1600_avx512",
 }
 
 X86_RETVAL_KERNELS = {
     "ohqc_rs_decode_ct_gfni",
+    "ohqc_gmd_rs_trial_ct_gfni",
     "ohqc_rs_decode_ct_gfni_avx2",
+    "ohqc_gmd_rs_trial_ct_gfni_avx2",
+    "ohqc_rm17_xor_popcnt_avx512",
+    "ohqc_rm17_xor_popcnt_avx2",
+    "ohqc_rm17_xor_popcnt_ssse3",
 }
 
 EXPECTED_ARM64_KERNELS = [
@@ -90,18 +105,20 @@ EXPECTED_ARM64_KERNELS = [
     "ohqc_scatter_butterfly_arm64",
     "ohqc_gf256_mul_acc_neon",
     "ohqc_gf256_rs_encode_neon",
+    "ohqc_rm17_xor_popcnt_arm64",
     "ohqc_fht128_decode_arm64",
     "ohqc_keccak_f1600_arm64",
 ]
 
 LEGACY_SSE_MNEMONICS = {
     "movdqa", "movdqu", "movd", "movq_xmm", "pxor", "pand", "pandn", "por",
-    "pshufb", "pshufd", "pclmulqdq", "paddb", "paddw", "paddd", "paddq",
+    "pshufb", "pshufd", "pshuflw", "pclmulqdq", "paddb", "paddw", "paddd", "paddq",
     "psubb", "psubw", "psubd", "psubq", "pmullw", "pmulld", "pmuludq",
     "pcmpeqb", "pcmpeqw", "pcmpeqd", "pcmpeqq", "pcmpgtb", "pcmpgtw", "pcmpgtd",
     "psllw", "pslld", "psllq", "pslldq", "psrlw", "psrld", "psrlq", "psrldq",
     "pmovsxbw", "pmovsxwd", "pmovzxbw", "pmovzxwd", "pabsw", "pabsd",
-    "pmaxud", "pextrq", "pinsrq", "punpcklqdq", "punpckhqdq",
+    "pminud", "pmaxud", "psadbw", "pextrq", "pinsrq",
+    "punpcklbw", "punpcklwd", "punpckhwd", "punpcklqdq", "punpckhqdq",
 }
 
 X86_GPR_MAP = {

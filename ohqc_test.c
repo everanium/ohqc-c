@@ -228,91 +228,91 @@ static const kem_kat_vec_t g_kem_kats[6] = {
         1, 0,
         "d848685473143a1922e2467bf1ea79144f77f7c41a666be2446875f6c455800f",
         "528d04971565572b81a75a2b783da4f5715df198763935e2409c41671b9d65b7",
-        "a9e8571bb80a49b0dde4c15adf01ecf7184f992a1e8f8f4a450a40708c33cd84",
+        "1e8956351f163644b4d0a2d0f9e1d9a5c92219a08edbb031a6638042141e5c23",
         "c5604fa13dc5a08abda09155530dc7d7a3c528534760b08ea82e176670234869",
-        "4305516eeaae6c22992111e0ae012c13",
-        "5460d2b1e2bcac14632a4ff79b3870e71c9249e6bba0ac03b4a7166f78620438",
-        "6404519c04757ab6a6b0e89041b4a52317fbee4ddd4f279f3b00382586d77ac0",
+        "84bf6f6ade7df104dc1e15a344f74510",
+        "c597d87e1dbbc25c2e0a391233231384e03b82d6c5ef5e7cfd9c5886c14b7e89",
+        "0a70daf862b9d05c15d077277da33474a3e80c6dcdcd150cecf255c848bd5504",
         "715df198763935e2409c41671b9d65b7",
-        "90044f91f1a822ed213ceb1d541b46a38bb2cd69e9e34d7b50ff0acdb934e526",
-        "e3e3a0d19b854bef59d3ab251b94aa76e7c5c4e86f1ebfa3f8f6883b22637616",
-        "e8bce9db3f59b23ba34b12afebedfbf7ab946e79dbf2916c8bf90bd32c7e7c60",
-        "56a68ef6331c212264ae143e9d69e670c7cc67e88586e5a46ce80ba9b1c42619"
+        "8bf9b4c2ddb6f0747e2ddcbacdeab52fb29277f9c1915186f3a42933d160b53c",
+        "0b9bba759bca00260b4233efd52258ba73cd19d812d79e4faf4b793e314594a8",
+        "a62541577154e32b5c90a57a0a5514e00f799d6f82b4c8c170b5fdd9b97a5f94",
+        "9d3ed2dc9d1add4e66905dd799b288ac59439de21e97b124eb39148261e5533c"
     },
     {
         1, 1,
         "82b669728595fea794b4a217208a7bf67fd02efb24c51769d92a090d28e0c73c",
         "f91c8083291b7c2100087b1954d6a4a1d181dccd0d31d9a96abdbbb9f937e9e3",
-        "f9cc8db531a6f999e676f2d3e555c87dff01f71bc4d861bdc809530051f6076a",
+        "90a314376af6a0d898f7952a3505137cfb863bbc3ef2f03a740203c5bf9a516f",
         "9b060342790f6f420d549c89ba2e6749832605312d72f14877f1c49ced727440",
-        "4957ef2539d3005e9126d226f861f612",
-        "b7b4ba714f537c942ef591f64ab8f518cf3ea9ca1ab433e26b595a37e6a94c01",
-        "869c8b563a82b1b92523cd3ca16082fe2556d6b961373f478a3a2cbcb1bd3d24",
+        "abc4a246414801a0d64fe6846a9ce406",
+        "1e72b0e025889bdf1f58a6525af9edc82552e90c751d065e145a0cf4be293e49",
+        "bbc5c38a4c23aa2adc186ec9741959089402c675390f0d998eee04a2bbfb4593",
         "d181dccd0d31d9a96abdbbb9f937e9e3",
-        "6e6bda62a6fa8a62303d91f871f229d4fc72cf8c3625dbced1fa304580ad6d1a",
-        "855e6ed329977b60d48376b8216a97c9e0ab889f130996b431f6c55adc2633b5",
-        "1b319d32cdfd024081fcdd7765f70bed8b030d291213e580659b2553714bdd2e",
-        "ebfb9925462dec0724b77857c7bc0e87d89ae2a9ebd6876c2b46fa4f88ec6a88"
+        "3d0c5cb55e621cc0049dc472ec021907db0dfc46d2ea7550af44699d5577599f",
+        "2652bf35f1dcfac6507ab4aa968ff57d75ada156de309b532b7767d354d4c7ed",
+        "7b70f0a560336fafe95e969ec1b1a34799a017ff8013df8f9ef967da27586599",
+        "bed1006c12bb4d822b3dc3b0365a78e5bcd4d3f5005221b4654e30276426fc4b"
     },
     {
         3, 0,
         "32106fe12d3df4ecf128f30eb841f80a0ca7e24b90974d425efc8334b70beefe",
         "8241ccf3d177a33423bf79285d3b690fb87c05d88ddf973a4569fcba8c64c45a5896587a97edbbea",
-        "4300546cd19887139ae328afc96d670f1121a0e3e60d54663a62315cff82339c",
+        "e95cf9f83ca14358f92ba4c98f4a7c8032d12879cc59a104621e20dc6fdcb92e",
         "eb6daa7250298987bbdab4d3f30788f552f11555121bf7fa82b1de7f28ccac10",
-        "13e100a7492f44e41c98c52e4e396a03",
-        "d63d6b8f57fa3c61db83c512495bab4bd84cb3700450e706f2ef24e95bc0aed5",
-        "471b93f90ce9c0323cc193292fcfc247e3136705a73ca2621437230fb0fc2cfc",
+        "fca42815e55019fa3762ea2e31c2dd00",
+        "919ca443b2efa5b3ed32d886adf450fa689ce9457b9ae26e652eba9c0b00001b",
+        "2e6e94aed5fea656610036fdbd2f466c36169b00aa518af7f453167efe859720",
         "4569fcba8c64c45a5896587a97edbbea",
-        "cb49aeda49fffcb94f3e5b589c527ec33e003a0e78a65be796ea49defcf6c2e7",
-        "f5ced60c092a205dbc9860f83985e07c9d5061a232d1235b4b0091ef92a2943e",
-        "ebe52706c16a114e47f49940520f9d012ffc8f986d0cd994df36723718506ca1",
-        "ee9f5f42ac34b632cca69bf26cefba63ba7268b9f60077cf238def6289060c1f"
+        "d4780a48c87be192e74f17c9ef8359b5a000020e051ba0c09801678ed9c6eb65",
+        "b81bbd355eff733a533e2509d7ef0457d09596f6f29ba4853a1d1b6c2b7827e0",
+        "6714eeea3f38c29a0c48660d44ea29d3fbca53fa46297616f9277f7403f6a54f",
+        "359686772d289f42abdf1d042d3ca111c391ba354e365fd4ed53cb127951ea45"
     },
     {
         3, 1,
         "c6052e1bcd00bb57fc5d695094b16ebed29be3d2cb679f53f1bf638e09bcd898",
         "77e45db87a7113bfbc20d17aa25667691fe3011d0abc7f41a751d15ff9d0d484b89a86ef99d2555b",
-        "d8304a71f24147b8d0ec5b4d7f2edc3cbcdb51c38a27bb3b051e97b875798696",
+        "db593a3733e9d6278634406e774ea0e4f3b8a5ef9773cb0c6ca8e2afbd6fb4fc",
         "6238e2e12c883189507c07cf5e0f24afae302a64a5943ff1ea6e3a763e70f4e6",
-        "a355c7bb53356b0fc383333246718106",
-        "bb7e8d7336b5d71193e4bd605f7c235f010bbd4cbd451e66b61bbe07ee78c75e",
-        "477ed5544f1fd72846354a2911e52e8f0dcdda752b1c8ec317a517847eff83c5",
+        "000620a5a8f233f32231fcdf8c318500",
+        "f10c6e61272b1b77ff9e360a1dbc523d5d80537eb6266dc6ec30711ece335673",
+        "5030f1ece6d4a038825306de8df59b46ef38c3aabe99873a2423be871310791d",
         "a751d15ff9d0d484b89a86ef99d2555b",
-        "d318dcaddc0119cc46e43f5be2f77037ccd499a427e4d8aca768ec3d72d4aadd",
-        "22087798bf6d64b6cf23904f0c3c4e0b4efad0dcef86c37ba7aa7833b7920082",
-        "171cf826d5600fc362a34dbfe91fa702b51b55357ca46e54827804202bb6a445",
-        "100b9aaf197c94c2996d5a2948d09c4086ec4d7820c4cbfd9b153d8cf694ebcc"
+        "b6be0dad4df9d313f3df6988289dca1fa5bad9070536793648c78e3382bcfe65",
+        "e57b5b2f0b4725299ca67f74be4e16f67173f40f1d486eb73971b2f366bf6523",
+        "d7262f962b3d4e74cdbdee569e73cd420d1c2de94358865441fe3196c9d5e5f7",
+        "69c4ae96a568c77d22651b90d2a721054237dbf6da6f9b6733120c2549a7ac07"
     },
     {
         5, 0,
         "738ced9be9d82c3df843fec91dddb319c02168d674078af10c9dd29ad2eb5bbe",
         "ff052b2dedd9909af2d3d004a8ff4229bbec16253fb51a5a1d7e7fd5f7e735f73bf664121e222be9536a204f089c3c0b",
-        "2515a4690bbc99dd8cef266f616d8836d0a2ac20ea1566dae6c64718832eb3e9",
+        "e39a96e81ee5da39f6c4eba4eb252242f327faa51b2d95fc135ed2811f7521da",
         "5bab3efb3b2db58325e16eab8cdf732b636b61528e5e4ad12d95edf9f4264bcf",
-        "c0ddc5808d2edd362c06b7f3eac42f03",
-        "0f20a9a26583925da949c6e57924a37bf6b62b60211c1979a4d8be6a3dc77ae2",
-        "bbc548a3cef5947d678a4b661b1c5651d7ad5f506480a54a9481192b2f9c1fdb",
+        "c42d1432536e72a6ea209dc52de18c18",
+        "11b27d073e164cc3934fe62f9168aef0a4b8deb70b3f44a6178e3df8fb26bc09",
+        "60d37272695a7cacb21eb4fa13313639e5b3da0b97407006de58bfbb7d058c99",
         "3bf664121e222be9536a204f089c3c0b",
-        "e19ee91a39a8dc46991ac9a78b5d938acbf24939c92ec8488af722ab3921ab8e",
-        "e91fef2ea34364807b9cfc49d390a391d4d70563d331bc2022fb2d12afc0e627",
-        "7c60bbdb5896165d8e4bb5472f2702581076e4d831a8604ad579c64d8376ec44",
-        "de5ebcbb980927e4062f7b12c320f7fee2248c4cce9d44301018aa24748c6b52"
+        "65245ecf4f10fc41b75142d81190319f50271a0aef67ca2d6fa3f51d25e2913a",
+        "60015cc3bf8d589116880482b422a90dd2b4d6da38768f4de384d9c6fee36897",
+        "3cf6103cc68b461251ef542640df41164fbb8defe4e1d34cbfae90db845932a9",
+        "c47a0bc642836a2ffaa5e1f450be0695bf71297341f6c540f1e6268d1327f7ea"
     },
     {
         5, 1,
         "47b3e3994927cee515d9353273575ad25642552e79d5ad4ba038be5b6499b110",
         "b5f6a395571d4d7c7ecfd2b10b24169364d8491ad32e7857cf63314d0116ac074fe9511eabf42c472edb21d50321c4f8",
-        "52bad2b79458427f8f250a9325731e14834d9c8af75ba9f032edaeacabddc036",
+        "f85888b16fead7c75548dc4694d3f8268e13acb43ec074615bbf4cb891066d86",
         "b12454ea0d40d816c91f8e525bfe73351adb8a7c16b5e56534571d7196a7dc84",
-        "8006b7ccaaa53a2f9f526b2438a6ec03",
-        "ee6b1252e43fe801847dd25a1b2d18acd5b334668aaf1b869f587c990fb994cb",
-        "dcafc71efca466050c93b95df5a0db1433bacaebbc1539fb3504d05672580984",
+        "4623ae50c1c934378d0991f2df16de0f",
+        "821a00d12407f328737ff87968ff487d78be47a14385ce0aae452f4f89618dad",
+        "9c36ac0873bbe2eebd839fb8f16f39126a3f95286d328a05570141348d3a5684",
         "4fe9511eabf42c472edb21d50321c4f8",
-        "883a8853a4fd08809e2c2249cde614777c76638a516e36f94b682230c266d089",
-        "5515eedb1df86ae26f6bdb9bee9b740818b5fb6a338ed92475b89f2beae81400",
-        "977bd17b87adc9c7f06f12eaaa52e3c8fffc2d00f8b0687c4676a9f6293b44d2",
-        "3f0bc12eae25d33fc6d8401e673cfc7a968e91b43b197e73bb9dfbcee1b4a22c"
+        "388e2bbb902352ccf8ffb1b0904657cb6926655163f1bb8db18012dcf5148826",
+        "c5b97ab24e8da8574370ca2f7640d259b14d99629b749b58edbc7ad55cb19dcd",
+        "c13670a71e8390937839895f5c3fb1c14ceb08dbd4ed739ecf521b2117d21346",
+        "10c3eb00d8535062c9c1021464e2ad0ef5cafabdab8c92aac5915fec2aa70be0"
     }
 };
 
@@ -528,7 +528,7 @@ static void test_primitives_and_codecs(void) {
                 rm_words[(i * OHQC1_M_DUP + d) * 2U + 1U] = w1 ^ 0x0010002000400080ULL;
             }
         }
-        ohqc_dispatch_fht128_decode(rx, rm_words, OHQC1_N1, OHQC1_M_DUP);
+        ohqc_dispatch_fht128_decode(rx, NULL, rm_words, OHQC1_N1, OHQC1_M_DUP);
         check_true("FHT-128 noisy RM(1,7) recovery", memcmp(rx, cw, OHQC1_N1) == 0);
     }
 
@@ -1113,10 +1113,10 @@ static void test_api_guards_and_internal_edges(void) {
     ohqc_dispatch_origami_counter_xor(st, NULL, 0ULL, 0U);
     ohqc_dispatch_scatter_support(NULL, 0U, NULL, NULL, 0U);
     ohqc_scatter_support_purec(poly_c, 0U, 4U, NULL, NULL, 0U);
-    ohqc_dispatch_fht128_decode(rx_buf, poly_c, 0U, 3U);
-    ohqc_dispatch_fht128_decode(rx_buf, poly_c, 1U, 0U);
+    ohqc_dispatch_fht128_decode(rx_buf, NULL, poly_c, 0U, 3U);
+    ohqc_dispatch_fht128_decode(rx_buf, NULL, poly_c, 1U, 0U);
     memset(poly_c, 0, 128U * sizeof(uint64_t));
-    ohqc_dispatch_fht128_decode(rx_buf, poly_c, 1U, 64U);
+    ohqc_dispatch_fht128_decode(rx_buf, NULL, poly_c, 1U, 64U);
     check_true("fht128 m_dup=64 fallback", rx_buf[0] == 0U);
     ohqc_dispatch_rs_encode(cw_buf, msg_buf, 0U, 0U, 0U, ohqc_rs_gen15);
     ohqc_dispatch_poly_mul_mod(poly_c, poly_a, poly_b, 0U, 0U);
@@ -1201,12 +1201,12 @@ static void test_scatter_support_butterfly_adversarial(void) {
     static const struct {
         size_t n_bits;
         size_t w_count;
-        size_t omegas[6];
+        size_t omegas[8];
         size_t n_omegas;
     } dims[3] = {
-        {17669U, 277U, {66U, 67U, 75U, 76U, 0U, 0U}, 4U},
-        {35851U, 561U, {100U, 101U, 114U, 0U, 0U, 0U}, 3U},
-        {57637U, 901U, {131U, 132U, 149U, 150U, 256U, 260U}, 6U}
+        {17669U, 277U, {66U, 67U, 73U, 75U, 76U, 0U, 0U, 0U}, 5U},
+        {35851U, 561U, {100U, 101U, 109U, 114U, 116U, 0U, 0U, 0U}, 5U},
+        {57637U, 901U, {131U, 132U, 141U, 149U, 150U, 152U, 256U, 260U}, 8U}
     };
     uint32_t w_idx[264];
     uint64_t bm[264];
@@ -1467,7 +1467,7 @@ static void test_fht128_syndrome_tiebreak_coset_equivariance(void) {
                 }
             }
             (void)ohqc_set_tier("purec");
-            ohqc_dispatch_fht128_decode(rx_ref, v_words, 256U, m_dup);
+            ohqc_dispatch_fht128_decode(rx_ref, NULL, v_words, 256U, m_dup);
             d0_byte = rx_ref[0];
             for (b_idx = 0U; b_idx < 256U; b_idx++) {
                 if (rx_ref[b_idx] != (uint8_t)((uint8_t)b_idx ^ d0_byte)) {
@@ -1477,7 +1477,7 @@ static void test_fht128_syndrome_tiebreak_coset_equivariance(void) {
             for (t_idx = 0U; t_idx < n_tiers; t_idx++) {
                 (void)ohqc_set_tier(tiers[t_idx]);
                 memset(rx_got, 0, sizeof(rx_got));
-                ohqc_dispatch_fht128_decode(rx_got, v_words, 256U, m_dup);
+                ohqc_dispatch_fht128_decode(rx_got, NULL, v_words, 256U, m_dup);
                 if (memcmp(rx_got, rx_ref, 256U) != 0) {
                     tier_ok = 0;
                 }
@@ -1487,6 +1487,459 @@ static void test_fht128_syndrome_tiebreak_coset_equivariance(void) {
 
     check_true("FHT-128 syndrome tie-break 256-coset equivariance", coset_ok == 1);
     check_true("FHT-128 syndrome tie-break cross-tier parity", tier_ok == 1);
+}
+
+static void concat_encode_ref(
+    uint64_t *w_out, uint8_t *cw_out, const uint8_t *msg,
+    size_t n1, size_t k, size_t delta, size_t m_dup, const uint8_t *gen_poly) {
+    size_t u, rep;
+    ohqc_rs_encode_purec(cw_out, msg, n1, k, delta, gen_poly);
+    for (u = 0U; u < n1; u++) {
+        uint64_t r0, r1;
+        rm17_encode_byte_ref(cw_out[u], &r0, &r1);
+        for (rep = 0U; rep < m_dup; rep++) {
+            w_out[(u * m_dup + rep) * 2U + 0U] = r0;
+            w_out[(u * m_dup + rep) * 2U + 1U] = r1;
+        }
+    }
+}
+
+static void inject_low_margin_rm_flip(
+    uint64_t *blk_words, size_t m_dup, uint8_t delta_b, size_t n_flips) {
+    uint64_t d0, d1;
+    size_t flipped = 0U;
+    size_t rep, bit;
+
+    rm17_encode_byte_ref(delta_b, &d0, &d1);
+    for (rep = 0U; rep < m_dup && flipped < n_flips; rep++) {
+        for (bit = 0U; bit < 64U && flipped < n_flips; bit++) {
+            if (((d0 >> bit) & 1ULL) != 0ULL) {
+                blk_words[2U * rep + 0U] ^= (1ULL << (unsigned int)bit);
+                flipped++;
+            }
+        }
+        for (bit = 0U; bit < 64U && flipped < n_flips; bit++) {
+            if (((d1 >> bit) & 1ULL) != 0ULL) {
+                blk_words[2U * rep + 1U] ^= (1ULL << (unsigned int)bit);
+                flipped++;
+            }
+        }
+    }
+}
+
+/* (a) Soft-Margin GMD-RS rescuing 16..28+ low-margin RM(1,7) block errors
+ *     strictly beyond the hard-decision RS radius t = 15 / 16 / 29 across all tiers. */
+static void test_gmd_rs_beyond_hard_radius(void) {
+    static const struct {
+        size_t n1;
+        size_t k;
+        size_t delta;
+        size_t m_dup;
+        const uint8_t *gen_poly;
+        size_t err_min;
+        size_t err_max;
+    } cases[3] = {
+        {OHQC1_N1, OHQC1_K, OHQC1_DELTA, OHQC1_M_DUP, ohqc_rs_gen15, 16U, 28U},
+        {OHQC3_N1, OHQC3_K, OHQC3_DELTA, OHQC3_M_DUP, ohqc_rs_gen16, 17U, 30U},
+        {OHQC5_N1, OHQC5_K, OHQC5_DELTA, OHQC5_M_DUP, ohqc_rs_gen29, 30U, 56U}
+    };
+    static uint64_t w_words[OHQC5_V_WORDS];
+    const char *tiers[8];
+    size_t n_tiers = ohqc_available_tiers(tiers, 8U);
+    uint8_t msg[OHQC5_K] = {0U}, cw[OHQC5_N1] = {0U}, rx[OHQC5_N1] = {0U};
+    uint8_t hard_dec[OHQC5_K] = {0U}, gmd_dec[OHQC5_K] = {0U};
+    uint16_t margins[OHQC5_N1] = {0U};
+    size_t c_idx, e_cnt, t_idx, i;
+    int all_ok = 1;
+
+    for (c_idx = 0U; c_idx < 3U; c_idx++) {
+        size_t n1 = cases[c_idx].n1;
+        size_t k = cases[c_idx].k;
+        size_t delta = cases[c_idx].delta;
+        size_t m_dup = cases[c_idx].m_dup;
+        const uint8_t *gen = cases[c_idx].gen_poly;
+        size_t flip_low = 32U * m_dup + 1U;
+
+        for (i = 0U; i < k; i++) {
+            msg[i] = (uint8_t)(0x4BU + i * 19U + c_idx * 31U);
+        }
+
+        for (e_cnt = cases[c_idx].err_min; e_cnt <= cases[c_idx].err_max; e_cnt++) {
+            concat_encode_ref(w_words, cw, msg, n1, k, delta, m_dup, gen);
+
+            /* Add light 3-bit noise on clean blocks and low-margin (margin == 4) hard errors on e_cnt blocks */
+            for (i = 0U; i < n1; i++) {
+                size_t blk_off = ((i * 13U + e_cnt) % n1);
+                if (i < e_cnt) {
+                    uint8_t db = (uint8_t)(1U + ((i * 11U + c_idx) % 126U));
+                    inject_low_margin_rm_flip(&w_words[blk_off * 2U * m_dup], m_dup, db, flip_low);
+                } else {
+                    w_words[blk_off * 2U * m_dup] ^= 0x0001000200040000ULL;
+                }
+            }
+
+            for (t_idx = 0U; t_idx < n_tiers; t_idx++) {
+                size_t sym_errs = 0U;
+                uint32_t h_ok, g_ok;
+                (void)ohqc_set_tier(tiers[t_idx]);
+                ohqc_dispatch_fht128_decode(rx, margins, w_words, n1, m_dup);
+                for (i = 0U; i < n1; i++) {
+                    if (rx[i] != cw[i]) {
+                        sym_errs++;
+                    }
+                }
+                if (sym_errs != e_cnt) {
+                    all_ok = 0;
+                }
+
+                /* Hard-decision RS must NOT recover e_cnt > delta symbol errors */
+                memset(hard_dec, 0, sizeof(hard_dec));
+                h_ok = ohqc_dispatch_rs_decode_ct(hard_dec, rx, n1, k, delta);
+                if (h_ok == 1U && memcmp(hard_dec, msg, k) == 0) {
+                    all_ok = 0;
+                }
+
+                /* Soft-Margin GMD-RS MUST rescue all e_cnt low-margin errors */
+                memset(gmd_dec, 0, sizeof(gmd_dec));
+                g_ok = ohqc_dispatch_gmd_rs_decode_ct(
+                    gmd_dec, rx, margins, w_words, n1, k, delta, m_dup, gen);
+                if (g_ok != 1U || memcmp(gmd_dec, msg, k) != 0) {
+                    all_ok = 0;
+                }
+            }
+        }
+    }
+    check_true("GMD-RS rescues 16..28 (OHQC-1/3) & 30..56 (OHQC-5) low-margin errors beyond hard radius",
+               all_ok == 1);
+}
+
+/* (b) High-erasure s = two_d (30, 32, 58) pure-erasure interpolation
+ *     and concatenated binary-distance miscorrection immunity across all tiers. */
+static void test_gmd_rs_pure_erasure_and_miscorrection(void) {
+    static const struct {
+        size_t n1;
+        size_t k;
+        size_t delta;
+        size_t m_dup;
+        const uint8_t *gen_poly;
+    } specs[3] = {
+        {OHQC1_N1, OHQC1_K, OHQC1_DELTA, OHQC1_M_DUP, ohqc_rs_gen15},
+        {OHQC3_N1, OHQC3_K, OHQC3_DELTA, OHQC3_M_DUP, ohqc_rs_gen16},
+        {OHQC5_N1, OHQC5_K, OHQC5_DELTA, OHQC5_M_DUP, ohqc_rs_gen29}
+    };
+    static uint64_t w_words[OHQC5_V_WORDS];
+    static uint64_t w_alt[OHQC5_V_WORDS];
+    const char *tiers[8];
+    size_t n_tiers = ohqc_available_tiers(tiers, 8U);
+    uint8_t msg[OHQC5_K] = {0U}, msg_alt[OHQC5_K] = {0U}, cw[OHQC5_N1] = {0U}, cw_alt[OHQC5_N1] = {0U};
+    uint8_t rx[OHQC5_N1] = {0U}, rx_ref[OHQC5_N1] = {0U}, dec[OHQC5_K] = {0U}, dec_ref[OHQC5_K] = {0U};
+    uint16_t margins[OHQC5_N1] = {0U}, margins_ref[OHQC5_N1] = {0U};
+    size_t s_idx, t_idx, i;
+    int pure_erasure_ok = 1;
+    int miscorr_ok = 1;
+
+    for (s_idx = 0U; s_idx < 3U; s_idx++) {
+        size_t n1 = specs[s_idx].n1;
+        size_t k = specs[s_idx].k;
+        size_t delta = specs[s_idx].delta;
+        size_t two_d = 2U * delta;
+        size_t m_dup = specs[s_idx].m_dup;
+        const uint8_t *gen = specs[s_idx].gen_poly;
+        size_t flip_low = 32U * m_dup + 1U;
+
+        for (i = 0U; i < k; i++) {
+            msg[i] = (uint8_t)(0x91U ^ (uint32_t)(i * 23U + s_idx * 7U));
+            msg_alt[i] = (uint8_t)(msg[i] ^ ((i == 0U) ? 0x5AU : 0x00U));
+        }
+
+        /* 1. Pure-erasure s = two_d (30, 32, 58) interpolation:
+         *    Corrupt exactly two_d non-contiguous blocks with low-margin hard errors (margin == 4).
+         *    Every s < two_d trial has two_d - s un-erased errors > (two_d - s)/2 and fails;
+         *    ONLY the s = two_d trial (rem = 0, l_err = 0) interpolates msg from the k clean blocks. */
+        concat_encode_ref(w_words, cw, msg, n1, k, delta, m_dup, gen);
+        for (i = 0U; i < two_d; i++) {
+            size_t blk = ((i * 13U + 5U) % n1);
+            /* Ensure two_d distinct positions (gcd(13, 46)=1, gcd(13, 56)=1, gcd(13, 90)=1) */
+            uint8_t db = (uint8_t)(1U + ((i * 17U) % 126U));
+            inject_low_margin_rm_flip(&w_words[blk * 2U * m_dup], m_dup, db, flip_low);
+        }
+
+        for (t_idx = 0U; t_idx < n_tiers; t_idx++) {
+            size_t sym_errs = 0U;
+            uint32_t ok;
+            (void)ohqc_set_tier(tiers[t_idx]);
+            ohqc_dispatch_fht128_decode(rx, margins, w_words, n1, m_dup);
+            for (i = 0U; i < n1; i++) {
+                if (rx[i] != cw[i]) {
+                    sym_errs++;
+                }
+            }
+            if (sym_errs != two_d) {
+                pure_erasure_ok = 0;
+            }
+            memset(dec, 0, sizeof(dec));
+            ok = ohqc_dispatch_gmd_rs_decode_ct(
+                dec, rx, margins, w_words, n1, k, delta, m_dup, gen);
+            if (ok != 1U || memcmp(dec, msg, k) != 0) {
+                pure_erasure_ok = 0;
+            }
+        }
+
+        /* 2. Miscorrection immunity via concatenated Dup_m-RM(1,7) distance scoring:
+         *    Start from valid RS codeword cw_alt, then overwrite n1 - (delta - 1) blocks with
+         *    high-confidence cw (msg) blocks and leave (delta - 1) blocks hard-decoded as cw_alt
+         *    plus (two_d - (delta - 1)) blocks of cw_alt at low margin == 4 so rx lies within
+         *    hard radius (delta - 1) of cw_alt in RS symbol metric if high-margin cw blocks were
+         *    fewer, OR craft rx directly at RS distance delta from cw_alt (high binary distance)
+         *    while low-margin erasures lead to msg (low binary distance to w_words)! */
+        concat_encode_ref(w_words, cw, msg, n1, k, delta, m_dup, gen);
+        concat_encode_ref(w_alt, cw_alt, msg_alt, n1, k, delta, m_dup, gen);
+        {
+            /* cw and cw_alt differ in >= two_d + 1 >= 31 positions.
+             * On (two_d - 2) differing positions, push w_words just across the RM threshold
+             * (32*m_dup + 1 bit flips, margin == 4) so hard rx[u] == cw_alt[u], while keeping
+             * binary distance to Encode(msg) much smaller than to Encode(cw_alt).
+             * At small s, BM miscorrects rx toward cw_alt (since rx agrees with cw_alt on
+             * all but <= delta positions when two_d - 2 >= n1 - delta? For OHQC-5: n1=90, two_d=58,
+             * if cw and cw_alt differ in 59 blocks and 56 of them are flipped to margin-4 cw_alt,
+             * rx is at RS distance 3 <= 29 from cw_alt! So s = 0 BM outputs msg_alt with trial_ok == 1!).
+             * Meanwhile binary distance of w_words to Encode(msg): 56 * (32*m_dup + 1), whereas
+             * binary distance to Encode(msg_alt): 56 * (32*m_dup - 1) + 3 * (64*m_dup) (strictly larger
+             * by 192*m_dup - 112 = 848 bits on OHQC-5, 464 bits on OHQC-1!).
+             * Thus s = 0 miscorrects to msg_alt, s = 56 recovers msg, and GMD-RS distance scoring
+             * MUST reject the s = 0 miscorrection and select msg! */
+            size_t diff_cnt = 0U;
+            size_t target_flips = two_d - 2U;
+            for (i = 0U; i < n1; i++) {
+                if (cw[i] != cw_alt[i] && diff_cnt < target_flips) {
+                    uint8_t db = (uint8_t)(cw[i] ^ cw_alt[i]);
+                    if (db == 0x80U) {
+                        /* RM(0x80) has weight 128*m_dup; flip 64*m_dup + 1 bits */
+                        inject_low_margin_rm_flip(&w_words[i * 2U * m_dup], m_dup, db, 64U * m_dup + 1U);
+                    } else {
+                        inject_low_margin_rm_flip(&w_words[i * 2U * m_dup], m_dup, db, flip_low);
+                    }
+                    diff_cnt++;
+                }
+            }
+
+            (void)ohqc_set_tier("purec");
+            ohqc_dispatch_fht128_decode(rx_ref, margins_ref, w_words, n1, m_dup);
+            /* Confirm hard-decision RS at s = 0 genuinely miscorrects when rx is within delta of cw_alt */
+            {
+                uint8_t s0_dec[OHQC5_K];
+                uint32_t s0_ok = ohqc_rs_decode_ct_purec(s0_dec, rx_ref, n1, k, delta);
+                size_t rem_diffs = 0U;
+                for (i = 0U; i < n1; i++) {
+                    if (rx_ref[i] != cw_alt[i]) {
+                        rem_diffs++;
+                    }
+                }
+                if (rem_diffs <= delta && (s0_ok != 1U || memcmp(s0_dec, msg_alt, k) != 0)) {
+                    miscorr_ok = 0;
+                }
+            }
+            if (ohqc_dispatch_gmd_rs_decode_ct(
+                    dec_ref, rx_ref, margins_ref, w_words, n1, k, delta, m_dup, gen) != 1U ||
+                memcmp(dec_ref, msg, k) != 0) {
+                miscorr_ok = 0;
+            }
+
+            for (t_idx = 0U; t_idx < n_tiers; t_idx++) {
+                uint32_t ok;
+                (void)ohqc_set_tier(tiers[t_idx]);
+                ohqc_dispatch_fht128_decode(rx, margins, w_words, n1, m_dup);
+                if (memcmp(rx, rx_ref, n1) != 0 ||
+                    memcmp(margins, margins_ref, n1 * sizeof(uint16_t)) != 0) {
+                    miscorr_ok = 0;
+                }
+                memset(dec, 0, sizeof(dec));
+                ok = ohqc_dispatch_gmd_rs_decode_ct(
+                    dec, rx, margins, w_words, n1, k, delta, m_dup, gen);
+                if (ok != 1U || memcmp(dec, msg, k) != 0) {
+                    miscorr_ok = 0;
+                }
+            }
+        }
+    }
+
+    check_true("GMD-RS pure-erasure s = two_d (30, 32, 58) interpolation across tiers",
+               pure_erasure_ok == 1);
+    check_true("GMD-RS concatenated binary-distance miscorrection immunity across tiers",
+               miscorr_ok == 1);
+}
+
+/* (c) Randomized coset-equivariance differential test:
+ *     Decode_GMD(Encode(m) ^ e') == m ^ Decode_GMD(e')
+ *     across multi-way Walsh ties (margin == 0), H[u] == 0 zero-spectrum blocks (m_dup = 2),
+ *     beyond-hard-radius errors, and dense beyond-radius noise across all tiers. */
+static void test_gmd_rs_coset_equivariance(void) {
+    static const struct {
+        size_t n1;
+        size_t k;
+        size_t delta;
+        size_t m_dup;
+        const uint8_t *gen_poly;
+    } configs[4] = {
+        {OHQC1_N1, OHQC1_K, OHQC1_DELTA, OHQC1_M_DUP, ohqc_rs_gen15},
+        {OHQC1_N1, OHQC1_K, OHQC1_DELTA, 2U,          ohqc_rs_gen15}, /* m_dup=2 admits H[u]==0 for all u */
+        {OHQC3_N1, OHQC3_K, OHQC3_DELTA, OHQC3_M_DUP, ohqc_rs_gen16},
+        {OHQC5_N1, OHQC5_K, OHQC5_DELTA, OHQC5_M_DUP, ohqc_rs_gen29}
+    };
+    static uint64_t err_vec[OHQC5_V_WORDS];
+    static uint64_t cw_vec[OHQC5_V_WORDS];
+    static uint64_t noisy_vec[OHQC5_V_WORDS];
+    const char *tiers[8];
+    size_t n_tiers = ohqc_available_tiers(tiers, 8U);
+    uint8_t msg[OHQC5_K] = {0U}, cw_bytes[OHQC5_N1] = {0U};
+    uint8_t rx_e[OHQC5_N1] = {0U}, rx_m[OHQC5_N1] = {0U}, rx_tier[OHQC5_N1] = {0U};
+    uint16_t mar_e[OHQC5_N1] = {0U}, mar_m[OHQC5_N1] = {0U}, mar_tier[OHQC5_N1] = {0U};
+    uint8_t dec_e[OHQC5_K] = {0U}, dec_m[OHQC5_K] = {0U}, dec_tier[OHQC5_K] = {0U};
+    uint64_t rng = 0x6A09E667F3BCC908ULL;
+    size_t cfg_idx, trial, t_idx, u, i;
+    int equivariance_ok = 1;
+    int parity_ok = 1;
+
+    for (cfg_idx = 0U; cfg_idx < 4U; cfg_idx++) {
+        size_t n1 = configs[cfg_idx].n1;
+        size_t k = configs[cfg_idx].k;
+        size_t delta = configs[cfg_idx].delta;
+        size_t m_dup = configs[cfg_idx].m_dup;
+        const uint8_t *gen = configs[cfg_idx].gen_poly;
+        size_t v_words_len = n1 * 2U * m_dup;
+
+        for (trial = 0U; trial < 24U; trial++) {
+            uint32_t ok_e, ok_m;
+
+            /* Random message m and its concatenated codeword Encode(m) */
+            for (i = 0U; i < k; i++) {
+                rng ^= rng << 13U;
+                rng ^= rng >> 7U;
+                rng ^= rng << 17U;
+                msg[i] = (uint8_t)(rng & 0xFFULL);
+            }
+            concat_encode_ref(cw_vec, cw_bytes, msg, n1, k, delta, m_dup, gen);
+            memset(err_vec, 0, v_words_len * sizeof(uint64_t));
+
+            for (u = 0U; u < n1; u++) {
+                uint64_t *blk = &err_vec[u * 2U * m_dup];
+                size_t mode = (trial + u) % 5U;
+
+                if (m_dup == 2U && mode == 0U) {
+                    /* All-zero Walsh spectrum H[0..127] == 0 (margin == 0, 128-way tie):
+                     * replication 1 is exact bitwise complement of replication 0. */
+                    rng ^= rng << 13U;
+                    rng ^= rng >> 7U;
+                    rng ^= rng << 17U;
+                    blk[0] = rng;
+                    rng ^= rng << 13U;
+                    rng ^= rng >> 7U;
+                    rng ^= rng << 17U;
+                    blk[1] = rng;
+                    blk[2] = ~blk[0];
+                    blk[3] = ~blk[1];
+                } else if (mode == 1U) {
+                    /* Exact 2-way Walsh tie (margin == 0): flip exactly 32 * m_dup bits of RM(db) */
+                    uint8_t db = (uint8_t)(1U + ((u * 7U + trial) % 126U));
+                    inject_low_margin_rm_flip(blk, m_dup, db, 32U * m_dup);
+                } else if (mode == 2U) {
+                    /* Exact 4-way Walsh tie (margin == 0): first quarter 0x00, second RM(0x01),
+                     * third RM(0x02), fourth RM(0x03) across each replication -> |H|==32*m_dup on 4 peaks! */
+                    size_t rep;
+                    for (rep = 0U; rep < m_dup; rep++) {
+                        /* Bits 0..31 = 0, bits 32..63 = 0xAAAA..., bits 64..95 = 0xCCCC..., bits 96..127 = 0x6666... */
+                        blk[2U * rep + 0U] = 0xAAAAAAAA00000000ULL;
+                        blk[2U * rep + 1U] = 0x66666666CCCCCCCCULL;
+                    }
+                } else if (mode == 3U) {
+                    /* Dense beyond-radius arbitrary random noise */
+                    size_t w;
+                    for (w = 0U; w < 2U * m_dup; w++) {
+                        rng ^= rng << 13U;
+                        rng ^= rng >> 7U;
+                        rng ^= rng << 17U;
+                        blk[w] = rng;
+                    }
+                } else {
+                    /* Sparse / medium noise */
+                    size_t w;
+                    for (w = 0U; w < 2U * m_dup; w++) {
+                        uint64_t a, b;
+                        rng ^= rng << 13U;
+                        rng ^= rng >> 7U;
+                        rng ^= rng << 17U;
+                        a = rng;
+                        rng ^= rng << 13U;
+                        rng ^= rng >> 7U;
+                        rng ^= rng << 17U;
+                        b = rng;
+                        blk[w] = a & b;
+                    }
+                }
+            }
+
+            for (i = 0U; i < v_words_len; i++) {
+                noisy_vec[i] = cw_vec[i] ^ err_vec[i];
+            }
+
+            (void)ohqc_set_tier("purec");
+            ohqc_dispatch_fht128_decode(rx_e, mar_e, err_vec, n1, m_dup);
+            ok_e = ohqc_dispatch_gmd_rs_decode_ct(
+                dec_e, rx_e, mar_e, err_vec, n1, k, delta, m_dup, gen);
+
+            ohqc_dispatch_fht128_decode(rx_m, mar_m, noisy_vec, n1, m_dup);
+            ok_m = ohqc_dispatch_gmd_rs_decode_ct(
+                dec_m, rx_m, mar_m, noisy_vec, n1, k, delta, m_dup, gen);
+
+            /* Margins must be invariant under codeword translation, and when m_dup=2 & mode==0, mar==0 */
+            if (ok_e != 1U || ok_m != 1U ||
+                memcmp(mar_e, mar_m, n1 * sizeof(uint16_t)) != 0) {
+                equivariance_ok = 0;
+            }
+            for (u = 0U; u < n1; u++) {
+                if (rx_m[u] != (uint8_t)(cw_bytes[u] ^ rx_e[u])) {
+                    equivariance_ok = 0;
+                }
+                if (m_dup == 2U && ((trial + u) % 5U) == 0U && mar_e[u] != 0U) {
+                    equivariance_ok = 0;
+                }
+                if (((trial + u) % 5U) == 1U && mar_e[u] != 0U) {
+                    equivariance_ok = 0;
+                }
+                if (((trial + u) % 5U) == 2U && mar_e[u] != 0U) {
+                    equivariance_ok = 0;
+                }
+            }
+            for (i = 0U; i < k; i++) {
+                if (dec_m[i] != (uint8_t)(msg[i] ^ dec_e[i])) {
+                    equivariance_ok = 0;
+                }
+            }
+
+            /* Differential parity across all available hardware tiers */
+            for (t_idx = 0U; t_idx < n_tiers; t_idx++) {
+                uint32_t ok_t;
+                (void)ohqc_set_tier(tiers[t_idx]);
+                memset(rx_tier, 0, sizeof(rx_tier));
+                memset(mar_tier, 0, sizeof(mar_tier));
+                memset(dec_tier, 0, sizeof(dec_tier));
+                ohqc_dispatch_fht128_decode(rx_tier, mar_tier, noisy_vec, n1, m_dup);
+                ok_t = ohqc_dispatch_gmd_rs_decode_ct(
+                    dec_tier, rx_tier, mar_tier, noisy_vec, n1, k, delta, m_dup, gen);
+                if (ok_t != ok_m ||
+                    memcmp(rx_tier, rx_m, n1) != 0 ||
+                    memcmp(mar_tier, mar_m, n1 * sizeof(uint16_t)) != 0 ||
+                    memcmp(dec_tier, dec_m, k) != 0) {
+                    parity_ok = 0;
+                }
+            }
+        }
+    }
+
+    check_true("GMD-RS coset equivariance Decode_GMD(Encode(m)^e') == m ^ Decode_GMD(e')",
+               equivariance_ok == 1);
+    check_true("GMD-RS coset equivariance & soft-margin cross-tier differential parity",
+               parity_ok == 1);
 }
 
 /* =========================================================================
@@ -1742,6 +2195,7 @@ static void run_benchmarks(void) {
     static ohqc5_sk_t esk5;
     static uint64_t poly_a[OHQC5_WORDS], poly_b[OHQC5_WORDS], poly_c[OHQC5_WORDS];
     static uint8_t rx_buf[OHQC5_N1], msg_buf[OHQC5_K];
+    uint16_t margins_buf[OHQC5_N1];
 
     uint64_t st[8] = {1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL};
     uint8_t seed[32] = {0x11U};
@@ -1784,7 +2238,11 @@ static void run_benchmarks(void) {
     OHQC_BENCH_OP("PolyMulMod_OHQC5", 128U,
                   ohqc_dispatch_poly_mul_mod(poly_c, poly_a, poly_b, OHQC5_WORDS, OHQC5_N));
     OHQC_BENCH_OP("FHT128Decode_OHQC1", 2048U,
-                  ohqc_dispatch_fht128_decode(rx_buf, poly_a, OHQC1_N1, OHQC1_M_DUP));
+                  ohqc_dispatch_fht128_decode(rx_buf, margins_buf, poly_a, OHQC1_N1, OHQC1_M_DUP));
+    OHQC_BENCH_OP("GMDRSDecodeCT_OHQC1", 512U,
+                  g_bench_sink ^= (uint8_t)ohqc_dispatch_gmd_rs_decode_ct(
+                      msg_buf, rx_buf, margins_buf, poly_a,
+                      OHQC1_N1, OHQC1_K, OHQC1_DELTA, OHQC1_M_DUP, ohqc_rs_gen15));
     OHQC_BENCH_OP("RSDecodeCT_OHQC1", 2048U,
                   g_bench_sink ^= (uint8_t)ohqc_dispatch_rs_decode_ct(msg_buf, rx_buf, OHQC1_N1, OHQC1_K, OHQC1_DELTA));
 
@@ -1861,11 +2319,11 @@ int main(int argc, char **argv) {
     }
 
     /* 1. Version & Tier Introspection Checks */
-    check_true("ohqc_version == 0.1.3", strcmp(ohqc_version(), "0.1.3") == 0);
-    check_true("OHQC_VERSION == 0.1.3", strcmp(OHQC_VERSION, "0.1.3") == 0);
+    check_true("ohqc_version == 0.2.0", strcmp(ohqc_version(), "0.2.0") == 0);
+    check_true("OHQC_VERSION == 0.2.0", strcmp(OHQC_VERSION, "0.2.0") == 0);
     check_true("OHQC_VERSION_MAJOR == 0", OHQC_VERSION_MAJOR == 0);
-    check_true("OHQC_VERSION_MINOR == 1", OHQC_VERSION_MINOR == 1);
-    check_true("OHQC_VERSION_PATCH == 3", OHQC_VERSION_PATCH == 3);
+    check_true("OHQC_VERSION_MINOR == 2", OHQC_VERSION_MINOR == 2);
+    check_true("OHQC_VERSION_PATCH == 0", OHQC_VERSION_PATCH == 0);
 
     num_avail = ohqc_available_tiers(avail, 8U);
     check_true("ohqc_available_tiers >= 1", num_avail >= 1U && ohqc_available_tiers(NULL, 0U) == num_avail);
@@ -1927,10 +2385,16 @@ int main(int argc, char **argv) {
         printf("OK\n");
     }
 
-    /* 3. Pairwise Cross-Tier Matrix & Multi-Threaded Concurrency */
+    /* 3. Pairwise Cross-Tier Matrix, Soft-Margin GMD-RS Tests & Multi-Threaded Concurrency */
     test_pairwise_tier_matrix();
     test_fht128_syndrome_tiebreak_coset_equivariance();
     printf("FHT-128 syndrome tie-break coset equivariance & cross-tier parity ... OK\n");
+    test_gmd_rs_beyond_hard_radius();
+    printf("Soft-Margin GMD-RS beyond-hard-radius rescue ... OK\n");
+    test_gmd_rs_pure_erasure_and_miscorrection();
+    printf("Soft-Margin GMD-RS s=two_d pure-erasure & miscorrection immunity ... OK\n");
+    test_gmd_rs_coset_equivariance();
+    printf("Soft-Margin GMD-RS coset equivariance & cross-tier differential parity ... OK\n");
 
 #if OHQC_HAS_PTHREAD_TEST
     (void)ohqc_set_tier_code(OHQC_TIER_AUTO);

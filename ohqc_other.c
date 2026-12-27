@@ -36,8 +36,8 @@ void ohqc_dispatch_poly_mul_mod(
 }
 
 void ohqc_dispatch_fht128_decode(
-    uint8_t *rx_out, const uint64_t *v_words, size_t n1, size_t m_dup) {
-    ohqc_fht128_decode_purec(rx_out, v_words, n1, m_dup);
+    uint8_t *rx_out, uint16_t *margins_out, const uint64_t *v_words, size_t n1, size_t m_dup) {
+    ohqc_fht128_decode_purec(rx_out, margins_out, v_words, n1, m_dup);
 }
 
 void ohqc_dispatch_rs_encode(
@@ -48,6 +48,14 @@ void ohqc_dispatch_rs_encode(
 uint32_t ohqc_dispatch_rs_decode_ct(
     uint8_t *msg_out, const uint8_t *rx, size_t n1, size_t k, size_t delta) {
     return ohqc_rs_decode_ct_purec(msg_out, rx, n1, k, delta);
+}
+
+uint32_t ohqc_dispatch_gmd_rs_decode_ct(
+    uint8_t *mp_out, const uint8_t *rx, const uint16_t *margins,
+    const uint64_t *w_words, size_t n1, size_t k, size_t delta,
+    size_t m_dup, const uint8_t *gen_poly) {
+    return ohqc_gmd_rs_decode_ct_purec(
+        mp_out, rx, margins, w_words, n1, k, delta, m_dup, gen_poly);
 }
 
 void ohqc_dispatch_keccak_f1600(uint64_t state[25]) {

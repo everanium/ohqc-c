@@ -1128,8 +1128,8 @@ static void cb_selftest_op(const void *p) {
 typedef struct {
     size_t w_count;
     size_t omega;
-    uint32_t w_idx[150];
-    uint64_t bit_masks[150];
+    uint32_t w_idx[OHQC5_OMEGA_R];
+    uint64_t bit_masks[OHQC5_OMEGA_R];
 } scatter_zero_ctx_t;
 
 static uint64_t g_scatter_words[901];
@@ -1215,6 +1215,94 @@ static void test_scatter_butterfly_zeroization(uint64_t res[OHQC_TOTAL_WORDS]) {
     ohqc_zeroize(&sctx, sizeof(sctx));
 }
 
+typedef struct {
+    uint64_t w_words[OHQC5_V_WORDS];
+} gmd_zero_ctx_t;
+
+static uint8_t g_gmd_mp_out[OHQC5_K];
+
+static void cb_fht_and_gmd_rs_op(const void *p) {
+    const gmd_zero_ctx_t *gc = (const gmd_zero_ctx_t *)p;
+    uint8_t rx[OHQC5_N1];
+    uint16_t margins[OHQC5_N1];
+
+    ohqc_dispatch_fht128_decode(rx, margins, gc->w_words, OHQC5_N1, OHQC5_M_DUP);
+    (void)ohqc_dispatch_gmd_rs_decode_ct(
+        g_gmd_mp_out, rx, margins, gc->w_words,
+        OHQC5_N1, OHQC5_K, OHQC5_DELTA, OHQC5_M_DUP, ohqc_rs_gen29);
+    ohqc_secure_wipe(rx, sizeof(rx));
+    ohqc_secure_wipe(margins, sizeof(margins));
+    ohqc_clobber_scratch_regs();
+}
+
+static void test_fht_and_gmd_rs_zeroization(uint64_t res[OHQC_TOTAL_WORDS]) {
+    static gmd_zero_ctx_t gctx;
+    static target_list_t gtargets;
+    const char *tiers[8];
+    size_t n_tiers = ohqc_available_tiers(tiers, 8U);
+    uint8_t msg[OHQC5_K];
+    uint8_t cw[OHQC5_N1];
+    size_t i, rep, bit, t;
+
+    for (i = 0U; i < OHQC5_K; i++) {
+        msg[i] = (uint8_t)(((i * 37U + 0x5BU) & 0x7FU) | 0x80U);
+    }
+    ohqc_rs_encode_purec(cw, msg, OHQC5_N1, OHQC5_K, OHQC5_DELTA, ohqc_rs_gen29);
+
+    for (i = 0U; i < OHQC5_N1; i++) {
+        uint32_t b = (uint32_t)cw[i];
+        uint64_t w0 = (0ULL - (uint64_t)((b >> 7U) & 1U))
+                    ^ ((0ULL - (uint64_t)((b >> 0U) & 1U)) & 0xAAAAAAAAAAAAAAAAULL)
+                    ^ ((0ULL - (uint64_t)((b >> 1U) & 1U)) & 0xCCCCCCCCCCCCCCCCULL)
+                    ^ ((0ULL - (uint64_t)((b >> 2U) & 1U)) & 0xF0F0F0F0F0F0F0F0ULL)
+                    ^ ((0ULL - (uint64_t)((b >> 3U) & 1U)) & 0xFF00FF00FF00FF00ULL)
+                    ^ ((0ULL - (uint64_t)((b >> 4U) & 1U)) & 0xFFFF0000FFFF0000ULL)
+                    ^ ((0ULL - (uint64_t)((b >> 5U) & 1U)) & 0xFFFFFFFF00000000ULL);
+        uint64_t w1 = w0 ^ (0ULL - (uint64_t)((b >> 6U) & 1U));
+        for (rep = 0U; rep < OHQC5_M_DUP; rep++) {
+            gctx.w_words[(i * OHQC5_M_DUP + rep) * 2U + 0U] = w0;
+            gctx.w_words[(i * OHQC5_M_DUP + rep) * 2U + 1U] = w1;
+        }
+    }
+    /* Corrupt 40 low-margin blocks (beyond hard t = 29) by flipping 161 bits of RM(0x01) */
+    for (i = 0U; i < 40U; i++) {
+        size_t flipped = 0U;
+        for (rep = 0U; rep < OHQC5_M_DUP; rep++) {
+            for (bit = 0U; bit < 64U && flipped < 161U; bit += 2U) {
+                gctx.w_words[(i * OHQC5_M_DUP + rep) * 2U + 0U] ^= (1ULL << (unsigned int)(bit + 1U));
+                flipped++;
+            }
+            for (bit = 0U; bit < 64U && flipped < 161U; bit += 2U) {
+                gctx.w_words[(i * OHQC5_M_DUP + rep) * 2U + 1U] ^= (1ULL << (unsigned int)(bit + 1U));
+                flipped++;
+            }
+        }
+    }
+
+    targets_init(&gtargets);
+    targets_add_bytes(&gtargets, msg, sizeof(msg));
+    targets_add_bytes(&gtargets, cw, sizeof(cw));
+
+    for (t = 0U; t < n_tiers; t++) {
+        size_t written;
+        if (ohqc_set_tier(tiers[t]) != 0) {
+            continue;
+        }
+        written = capture_ohqc_frame_and_reg_residue(cb_fht_and_gmd_rs_op, &gctx, res);
+        if (memcmp(g_gmd_mp_out, msg, OHQC5_K) != 0) {
+            (void)fprintf(stderr, "FAIL [%s] cb_fht_and_gmd_rs_op failed to recover 40-error OHQC-5 message\n",
+                          tiers[t]);
+            g_zeroize_failures++;
+        }
+        ohqc_zeroize(g_gmd_mp_out, sizeof(g_gmd_mp_out));
+        assert_no_leak(tiers[t], "ohqc_dispatch_fht128_and_gmd_rs_decode_ct", written, res, &gtargets);
+    }
+    ohqc_zeroize(msg, sizeof(msg));
+    ohqc_zeroize(cw, sizeof(cw));
+    ohqc_zeroize(&gctx, sizeof(gctx));
+    printf("FHT-128 soft-margin & GMD-RS zeroization across tiers ... OK\n");
+}
+
 static void seed_perm_state_from_bytes(const uint8_t perm_seed[64]) {
     size_t i;
     for (i = 0U; i < 8U; i++) {
@@ -1259,16 +1347,16 @@ static void build_selftest_kat0_targets(target_list_t *st_targets) {
         0x40U, 0x9cU, 0x41U, 0x67U, 0x1bU, 0x9dU, 0x65U, 0xb7U
     };
     static const uint8_t kat1_ss_exp[32] = {
-        0x90U, 0x04U, 0x4fU, 0x91U, 0xf1U, 0xa8U, 0x22U, 0xedU,
-        0x21U, 0x3cU, 0xebU, 0x1dU, 0x54U, 0x1bU, 0x46U, 0xa3U,
-        0x8bU, 0xb2U, 0xcdU, 0x69U, 0xe9U, 0xe3U, 0x4dU, 0x7bU,
-        0x50U, 0xffU, 0x0aU, 0xcdU, 0xb9U, 0x34U, 0xe5U, 0x26U
+        0x8bU, 0xf9U, 0xb4U, 0xc2U, 0xddU, 0xb6U, 0xf0U, 0x74U,
+        0x7eU, 0x2dU, 0xdcU, 0xbaU, 0xcdU, 0xeaU, 0xb5U, 0x2fU,
+        0xb2U, 0x92U, 0x77U, 0xf9U, 0xc1U, 0x91U, 0x51U, 0x86U,
+        0xf3U, 0xa4U, 0x29U, 0x33U, 0xd1U, 0x60U, 0xb5U, 0x3cU
     };
     static const uint8_t kat1_ss_tamper_exp[32] = {
-        0xe3U, 0xe3U, 0xa0U, 0xd1U, 0x9bU, 0x85U, 0x4bU, 0xefU,
-        0x59U, 0xd3U, 0xabU, 0x25U, 0x1bU, 0x94U, 0xaaU, 0x76U,
-        0xe7U, 0xc5U, 0xc4U, 0xe8U, 0x6fU, 0x1eU, 0xbfU, 0xa3U,
-        0xf8U, 0xf6U, 0x88U, 0x3bU, 0x22U, 0x63U, 0x76U, 0x16U
+        0x0bU, 0x9bU, 0xbaU, 0x75U, 0x9bU, 0xcaU, 0x00U, 0x26U,
+        0x0bU, 0x42U, 0x33U, 0xefU, 0xd5U, 0x22U, 0x58U, 0xbaU,
+        0x73U, 0xcdU, 0x19U, 0xd8U, 0x12U, 0xd7U, 0x9eU, 0x4fU,
+        0xafU, 0x4bU, 0x79U, 0x3eU, 0x31U, 0x45U, 0x94U, 0xa8U
     };
     uint8_t dseed[32];
     uint8_t dctx[16];
@@ -1480,6 +1568,7 @@ int main(void) {
     test_zeroize_primitive();
     test_negative_controls(residue_buf);
     test_scatter_butterfly_zeroization(residue_buf);
+    test_fht_and_gmd_rs_zeroization(residue_buf);
     test_public_api_across_tiers(residue_buf);
 
     (void)ohqc_set_tier_code(OHQC_TIER_AUTO);
