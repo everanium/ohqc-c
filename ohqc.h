@@ -47,11 +47,11 @@ extern "C" {
  * 1. Version & Size Constants
  * ========================================================================= */
 
-#define OHQC_VERSION                    "0.2.0"
-#define OHQC_VERSION_STRING             "0.2.0"
+#define OHQC_VERSION                    "0.2.1"
+#define OHQC_VERSION_STRING             "0.2.1"
 #define OHQC_VERSION_MAJOR              0
 #define OHQC_VERSION_MINOR              2
-#define OHQC_VERSION_PATCH              0
+#define OHQC_VERSION_PATCH              1
 
 /* Common seed, digest, salt, and shared-secret sizes (bytes) */
 #define OHQC_SECRET_KEY_SEED_SIZE       32
@@ -62,7 +62,7 @@ extern "C" {
 #define OHQC_PK_DIGEST_SIZE             32
 #define OHQC_BLIND_SEED_SIZE            32
 
-/* OHQC-1 (NIST Security Category 1: n = 17669, omega = 73, omega_r = omega_e = 76, Certified Model-2 GMD-RS DFR <= 2^-138.53) */
+/* OHQC-1 (NIST Security Category 1: n = 17669, omega = 73, omega_r = omega_e = 76, Certified Model-2 GMD-RS DFR <= 2^-138.52) */
 #define OHQC1_N                         17669
 #define OHQC1_WORDS                     277
 #define OHQC1_TOP_BITS                  5
@@ -90,7 +90,7 @@ extern "C" {
 #define OHQC1_COINS_SIZE                32
 #define OHQC1_ENCAPS_COINS_SIZE         32
 
-/* OHQC-3 (NIST Security Category 3: n = 35851, omega = 109, omega_r = omega_e = 116, Certified Model-2 GMD-RS DFR <= 2^-204.58) */
+/* OHQC-3 (NIST Security Category 3: n = 35851, omega = 109, omega_r = omega_e = 116, Certified Model-2 GMD-RS DFR <= 2^-204.57) */
 #define OHQC3_N                         35851
 #define OHQC3_WORDS                     561
 #define OHQC3_TOP_BITS                  11
@@ -159,7 +159,7 @@ typedef enum {
     OHQC_TIER_ARM64  = 5
 } ohqc_tier_t;
 
-/* Returns the library semantic version string ("0.2.0"). */
+/* Returns the library semantic version string ("0.2.1"). */
 OHQC_API const char *ohqc_version(void);
 
 /* Returns the name of the active dispatch tier ("avx512", "avx2", "pclmul",

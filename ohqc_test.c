@@ -2319,11 +2319,11 @@ int main(int argc, char **argv) {
     }
 
     /* 1. Version & Tier Introspection Checks */
-    check_true("ohqc_version == 0.2.0", strcmp(ohqc_version(), "0.2.0") == 0);
-    check_true("OHQC_VERSION == 0.2.0", strcmp(OHQC_VERSION, "0.2.0") == 0);
+    check_true("ohqc_version == 0.2.1", strcmp(ohqc_version(), "0.2.1") == 0);
+    check_true("OHQC_VERSION == 0.2.1", strcmp(OHQC_VERSION, "0.2.1") == 0);
     check_true("OHQC_VERSION_MAJOR == 0", OHQC_VERSION_MAJOR == 0);
     check_true("OHQC_VERSION_MINOR == 2", OHQC_VERSION_MINOR == 2);
-    check_true("OHQC_VERSION_PATCH == 0", OHQC_VERSION_PATCH == 0);
+    check_true("OHQC_VERSION_PATCH == 1", OHQC_VERSION_PATCH == 1);
 
     num_avail = ohqc_available_tiers(avail, 8U);
     check_true("ohqc_available_tiers >= 1", num_avail >= 1U && ohqc_available_tiers(NULL, 0U) == num_avail);
