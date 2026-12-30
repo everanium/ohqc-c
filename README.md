@@ -5,12 +5,13 @@ C99 + Assembly reference implementation of the **OHQC** post-quantum key encapsu
 2. **Origami-512 & `ohqc_origami_derive` Dual-Stream Symmetric Layer**: 16-round 512-bit invertible permutation combining single-cycle 2-adic `tstep64(x) = x + ((x * x) | c)` (`(c & 5) == 5`), 64-bit bit-reversal, involutive `ohqc_fold1d` and `pair_hyperplane_crease` reflections, and 3-stage 8-lane ARX butterflies, XOR-combined with domain-separated SHAKE256 (FIPS 202).
 3. **Origami-AONT Wide-Block Pre-Conditioning & Dual Blinded FO Verification**: Keyed Feistel + `ohqc_fold1d` all-or-nothing bijection over 128-bit (OHQC-1), 192-bit (OHQC-3), and 256-bit (OHQC-5) message payloads, paired with unconditional Fujisaki-Okamoto re-encryption and dual blinded ciphertext accumulators (Origami-512 + SHAKE256) hardened against partial-codeword and side-channel distinguishers.
 
-Companion Go + Plan 9 Assembly reference library: **[everanium/ohqc](https://github.com/everanium/ohqc)**. For pure-FIPS 202 HQC without Origami-512 or Soft-Margin GMD-RS extensions, see **[everanium/hqc-c](https://github.com/everanium/hqc-c)** and **[everanium/hqc](https://github.com/everanium/hqc)** ([comparison below](#comparison-with-companion-pure-fips-202-hqc)).
+Paper (Preprint): **[OHQC, OHQC-OML, and Origami-512 (Zenodo DOI: 10.5281/zenodo.25777781)](https://doi.org/10.5281/zenodo.25777781)**. Companion Go + Plan 9 Assembly reference library: **[everanium/ohqc](https://github.com/everanium/ohqc)**. For pure-FIPS 202 HQC without Origami-512 or Soft-Margin GMD-RS extensions, see **[everanium/hqc-c](https://github.com/everanium/hqc-c)** and **[everanium/hqc](https://github.com/everanium/hqc)** ([comparison below](#comparison-with-companion-pure-fips-202-hqc)).
 
 [![C Standard: C99 / C11](https://img.shields.io/badge/C-C99_%2F_C11-blue.svg)](ohqc.h)
 [![static-analysis: passing](https://img.shields.io/badge/static--analysis-passing-green)](Makefile)
 [![Coverage](https://img.shields.io/badge/coverage-98%25-brightgreen)](https://github.com/everanium/ohqc-c)
 [![License: Apache-2.0 / MIT](https://img.shields.io/badge/License-Apache_2.0_OR_MIT-blue.svg)](#license)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25777781-blue.svg)](https://doi.org/10.5281/zenodo.25777781)
 
 ---
 
